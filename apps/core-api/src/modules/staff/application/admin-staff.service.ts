@@ -2,14 +2,35 @@ import { DddService } from '@libs/ddd';
 import { Injectable } from '@nestjs/common';
 import { StaffRepository } from '../infrastructure/staff.repository';
 import { PaginationOptions } from '@libs/utils';
-import { StaffStatus } from '../domain/staff.entity';
-import { AdminStaffResponseDto } from '../presentation/dto';
-import { StaffNotFoundException } from '../domain/exception';
+import { Staff, StaffRole, StaffStatus } from '../domain/staff.entity';
+import { AdminStaffResponseDto, StaffCreateDto } from '../presentation/dto';
+import { StaffAlreadyExistsException, StaffNotFoundException, StaffRoleNotAllowedException } from '../domain/exception';
+import { Transactional } from '@libs/decorators';
 
 @Injectable()
 export class AdminStaffService extends DddService {
   constructor(private readonly staffRepository: StaffRepository) {
     super();
+  }
+
+  @Transactional()
+  async create({ staff, name, email, password, role }: { staff: Staff } & StaffCreateDto) {
+    if (staff.role !== StaffRole.ADMIN) {
+      throw new StaffRoleNotAllowedException({
+        clientMessage: '관리자만 직원을 생성할 수 있습니다.',
+        serverMessage: `관리자만 직원을 생성할 수 있습니다. role: ${staff.role}`,
+      });
+    }
+
+    const [existingStaff] = await this.staffRepository.find({ email });
+
+    if (existingStaff) {
+      throw new StaffAlreadyExistsException({ email });
+    }
+
+    const newStaff = Staff.of({ name, email, password, role });
+
+    await this.staffRepository.save([newStaff]);
   }
 
   async list() {}

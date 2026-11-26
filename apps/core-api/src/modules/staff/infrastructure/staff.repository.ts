@@ -14,19 +14,21 @@ import {
 export class StaffRepository extends DddRepository<Staff> {
   entityClass = Staff;
 
-  async find(conditions: { ids?: number[] }, options?: TypeormRelationOptions<Staff>) {
+  async find(conditions: { ids?: number[]; email?: string }, options?: TypeormRelationOptions<Staff>) {
     return this.entityManager.find(this.entityClass, {
       where: {
         id: checkInValue(conditions.ids),
+        email: conditions.email,
       },
       ...convertOptions(options),
     });
   }
 
-  async count(conditions: { ids?: number[] }) {
+  async count(conditions: { ids?: number[]; email?: string }) {
     return this.entityManager.count(this.entityClass, {
       where: {
         id: checkInValue(conditions.ids),
+        email: conditions.email,
       },
     });
   }

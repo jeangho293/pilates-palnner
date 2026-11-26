@@ -5,6 +5,7 @@ export enum ContextKey {
   ENTITY_MANAGER = 'entityManager',
   DDD_EVENTS = 'dddEvents',
   TXID = 'txId',
+  STAFF = 'staff',
   // NOTE: 추후 필요한 경우 추가.
 }
 

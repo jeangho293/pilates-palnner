@@ -1,10 +1,28 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Post, Put, Query } from '@nestjs/common';
 import { AdminStaffService } from '../application/admin-staff.service';
-import { AdminStaffQueryDto, StaffChangeNameDto } from './dto';
+import { AdminStaffQueryDto, StaffChangeNameDto, StaffCreateDto } from './dto';
+import { Context, ContextKey } from '@libs/context';
+import type { Staff } from '../domain/staff.entity';
 
 @Controller('admins/staffs')
 export class AdminStaffController {
-  constructor(private readonly adminStaffService: AdminStaffService) {}
+  constructor(
+    private readonly context: Context,
+    private readonly adminStaffService: AdminStaffService
+  ) {}
+
+  @Post()
+  async create(@Body() body: StaffCreateDto) {
+    // 1. Destructure body, params, query
+    // 2. Get context
+    const staff = this.context.get<Staff>(ContextKey.STAFF);
+
+    // 3. Get result
+    await this.adminStaffService.create({ staff, ...body });
+
+    // 4. Send response
+    return { data: {} };
+  }
 
   @Get()
   async list() {

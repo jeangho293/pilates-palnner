@@ -2,6 +2,7 @@ import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 import { DddBaseAggregate } from '@libs/ddd';
 import type { CalendarDate } from '@libs/types';
 import { stripUndefined } from '@libs/utils';
+import { hashSync } from 'bcrypt';
 
 export enum StaffRole {
   ADMIN = 'admin',
@@ -13,6 +14,13 @@ export enum StaffStatus {
   ACTIVE = 'active',
   EXITED = 'exited',
 }
+
+type Ctor = {
+  email: string;
+  password: string;
+  name: string;
+  role: StaffRole;
+};
 
 @Entity()
 export class Staff extends DddBaseAggregate {
@@ -36,6 +44,28 @@ export class Staff extends DddBaseAggregate {
 
   @Column({ type: 'varchar', length: 30, nullable: true, comment: '마지막 로그인 일시 (YYYY-MM-DD HH:mm:ss)' })
   lastLoginOn?: CalendarDate | null;
+
+  private constructor(args: Ctor) {
+    super();
+
+    if (args) {
+      this.email = args.email;
+      this.password = this.hashPassword(args.password);
+      this.name = args.name;
+      this.role = args.role;
+
+      // NOTE: 직원 생성 시 기본 상태는 READY 상태입니다.
+      this.status = StaffStatus.READY;
+    }
+  }
+
+  static of(args: Ctor) {
+    return new Staff(args);
+  }
+
+  private hashPassword(password: string) {
+    return hashSync(password, 10);
+  }
 
   update(args: { name?: string; password?: string }) {
     const changed = stripUndefined(args);
