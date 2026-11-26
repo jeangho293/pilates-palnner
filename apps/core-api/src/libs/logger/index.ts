@@ -28,7 +28,7 @@ export const logger = WinstonModule.createLogger({
 
 export function getLogContext(request: Request) {
   const { method, url, body } = request;
-  const { authorization, ...safeHeaders } = request.headers;
+  const { authorization, cookie, ...safeHeaders } = request.headers;
 
   const isBodyEmpty = !body || Object.keys(body).length === 0;
 
