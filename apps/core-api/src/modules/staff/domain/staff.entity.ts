@@ -2,7 +2,8 @@ import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 import { DddBaseAggregate } from '@libs/ddd';
 import type { CalendarDate } from '@libs/types';
 import { stripUndefined } from '@libs/utils';
-import { hashSync } from 'bcrypt';
+import { compareSync, hashSync } from 'bcrypt';
+import { NotCorrectPasswordException } from './exception';
 
 export enum StaffRole {
   ADMIN = 'admin',
@@ -67,11 +68,21 @@ export class Staff extends DddBaseAggregate {
     return hashSync(password, 10);
   }
 
+  verifyPassword(plainPassword: string) {
+    if (!compareSync(plainPassword, this.password)) {
+      throw new NotCorrectPasswordException({ email: this.email });
+    }
+  }
+
   update(args: { name?: string; password?: string }) {
     const changed = stripUndefined(args);
 
     if (changed) {
       Object.assign(this, changed);
     }
+  }
+
+  isExited() {
+    return this.status === StaffStatus.EXITED;
   }
 }
