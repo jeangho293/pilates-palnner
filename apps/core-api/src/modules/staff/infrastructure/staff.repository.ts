@@ -7,6 +7,7 @@ import {
   checkInValue,
   convertOptions,
   PaginationOptions,
+  stripUndefined,
   TypeormRelationOptions,
 } from '@libs/utils';
 
@@ -16,20 +17,20 @@ export class StaffRepository extends DddRepository<Staff> {
 
   async find(conditions: { ids?: number[]; email?: string }, options?: TypeormRelationOptions<Staff>) {
     return this.entityManager.find(this.entityClass, {
-      where: {
+      where: stripUndefined({
         id: checkInValue(conditions.ids),
         email: conditions.email,
-      },
+      }),
       ...convertOptions(options),
     });
   }
 
   async count(conditions: { ids?: number[]; email?: string }) {
     return this.entityManager.count(this.entityClass, {
-      where: {
+      where: stripUndefined({
         id: checkInValue(conditions.ids),
         email: conditions.email,
-      },
+      }),
     });
   }
 

@@ -45,7 +45,7 @@ export class AdminStaffService extends DddService {
     const [staff] = await this.staffRepository.find({ ids: [id] });
 
     if (!staff) {
-      throw new StaffNotFoundException(id);
+      throw new StaffNotFoundException({ id });
     }
 
     return staff.toInstance(AdminStaffResponseDto);
@@ -55,7 +55,7 @@ export class AdminStaffService extends DddService {
     const [staff] = await this.staffRepository.find({ ids: [id] });
 
     if (!staff) {
-      throw new StaffNotFoundException(id);
+      throw new StaffNotFoundException({ id });
     }
 
     staff.update({ name });

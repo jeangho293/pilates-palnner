@@ -2,7 +2,7 @@ import { DddException } from '@libs/ddd';
 import { HttpStatus } from '@nestjs/common';
 
 export class StaffNotFoundException extends DddException {
-  constructor(id: number) {
+  constructor({ id }: { id: number }) {
     super({
       statusCode: HttpStatus.NOT_FOUND,
       errorCode: 'STAFF_NOT_FOUND',

@@ -44,7 +44,7 @@ export class AdminInstructorService extends DddService {
     const [staff] = await this.staffRepository.find({ ids: [instructor.staffId] });
 
     if (!staff) {
-      throw new StaffNotFoundException(instructor.staffId);
+      throw new StaffNotFoundException({ id: instructor.staffId });
     }
 
     if (isPublic && staff.status === StaffStatus.EXITED) {
