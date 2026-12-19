@@ -1,13 +1,17 @@
 import { DddService } from '@libs/ddd';
 import { Transactional } from '@libs/decorators';
 import { StaffRepository } from '@modules/staff/infrastructure/staff.repository';
-import { Injectable } from '@nestjs/common';
+import { JwtService } from '@libs/jwt';
 import { AuthLoginDto } from '../presentation/dto';
 import { StaffNotFoundEmailException, StaffRoleNotAllowedException } from '@modules/staff/domain/exception';
+import { Injectable } from '@nestjs/common';
 
 @Injectable()
 export class AdminAuthService extends DddService {
-  constructor(private readonly staffRepository: StaffRepository) {
+  constructor(
+    private readonly staffRepository: StaffRepository,
+    private readonly jwtService: JwtService
+  ) {
     super();
   }
 
@@ -27,5 +31,9 @@ export class AdminAuthService extends DddService {
     }
 
     staff.verifyPassword(password);
+
+    const accessToken = this.jwtService.signAccessToken({ staffId: staff.id });
+
+    return { accessToken };
   }
 }
