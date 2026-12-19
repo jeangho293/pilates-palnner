@@ -1,4 +1,5 @@
 import { createBrowserRouter } from 'react-router-dom'
+import { FullPageSpin } from '../components/FullPageSpin'
 import { AppLayout } from '../layout/AppLayout'
 import { RequireAuth } from './RequireAuth'
 import { Root } from './Root'
@@ -12,6 +13,8 @@ const center = { title: '센터 관리' }
 export const router = createBrowserRouter([
   {
     element: <Root />,
+    // 첫 화면의 lazy 라우트를 불러오는 동안 보여줄 화면 (없으면 react-router가 경고를 남긴다)
+    HydrateFallback: FullPageSpin,
     children: [
       {
         path: paths.login,
