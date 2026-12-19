@@ -24,11 +24,12 @@ export function StaffCreateDrawer({ open, onClose, onCreated }: Props) {
   const create = useMutation({
     mutationFn: staffApi.create,
     meta: { handlesError: true },
-    onSuccess: async (staff) => {
+    // core-api가 응답 본문을 주지 않으므로 입력한 값으로 안내한다
+    onSuccess: async (_, input) => {
       message.success(
-        staff.role === 'instructor'
-          ? `${staff.name} 강사 계정을 준비 상태로 만들었습니다. 강사 프로필에서 소개를 작성한 뒤 공개하세요.`
-          : `${staff.name} 직원 계정을 준비 상태로 만들었습니다.`,
+        input.role === 'instructor'
+          ? `${input.name} 강사 계정을 준비 상태로 만들었습니다. 강사 프로필에서 소개를 작성한 뒤 공개하세요.`
+          : `${input.name} 직원 계정을 준비 상태로 만들었습니다.`,
       )
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: ['staff'] }),

@@ -45,7 +45,15 @@ export const staffApi = {
     // core-api가 연결된 강사 프로필을 아직 내려주지 않는다 — 생기면 그대로 쓴다
     return { ...data, instructor: data.instructor ?? null }
   },
-  create: (body: StaffCreateInput) => request<Staff>({ method: 'POST', url: '/staff', body }),
+  /** 직원 추가 — core-api 연동 완료 (응답 본문 없음). 강사 역할이면 비공개 강사 프로필이 함께 생긴다 */
+  create: async (body: StaffCreateInput): Promise<void> => {
+    await request<{ data: Record<string, never> }>({
+      method: 'POST',
+      url: '/admins/staffs',
+      body,
+      mock: false,
+    })
+  },
   /** 직원 이름 수정 — core-api 연동 완료 (응답 본문 없음) */
   updateName: async (id: number, name: string): Promise<void> => {
     await request<{ data: Record<string, never> }>({

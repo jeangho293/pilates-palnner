@@ -16,13 +16,11 @@ import type {
   Role,
   SortOrder,
   Staff,
-  StaffCreateInput,
 } from '../api/types'
 import { hashPassword, mockConfig } from './config'
 import {
   commit,
   getDb,
-  nextId,
   resetDb,
   type CustomerRecord,
   type InstructorRecord,
@@ -102,8 +100,6 @@ function sortBy<T>(rows: T[], get: (r: T) => string | number | boolean | null, o
     return dir * (Number(va) - Number(vb))
   })
 }
-
-const isEmail = (v: string) => /^\S+@\S+\.\S+$/.test(v)
 
 // ── 인증 ────────────────────────────────────────────────
 /**
@@ -302,52 +298,7 @@ const routes: Record<string, Handler> = {
 
   // 직원 (관리자)
   // GET /staff(목록)·GET /staff/:id(상세)는 core-api 연동 완료 — mock 없음 (api/staffApi.ts)
-  'POST /staff': (ctx) => {
-    authenticate(ctx, ['admin'])
-    const db = getDb()
-    const body = ctx.body as Partial<StaffCreateInput>
-    const name = str(body.name)
-    const email = str(body.email).toLowerCase()
-    const password = typeof body.password === 'string' ? body.password : ''
-    if (!name) invalid('이름을 입력하세요.', 'name')
-    if (!isEmail(email)) invalid('이메일 형식이 올바르지 않습니다.', 'email')
-    if (body.role !== 'admin' && body.role !== 'instructor') invalid('역할을 선택하세요.', 'role')
-    validatePassword(password)
-    if (db.staff.some((s) => s.email === email)) {
-      throw new ApiError(409, 'EMAIL_TAKEN', '이미 사용 중인 이메일입니다.', { field: 'email' })
-    }
-    const ts = nowIso()
-    const rec: StaffRecord = {
-      id: nextId(db.staff),
-      email,
-      password: hashPassword(password, email),
-      name,
-      role: body.role,
-      // 새 직원은 준비 상태로 시작, 첫 로그인에 활성이 된다
-      status: 'ready',
-      lastLoginOn: null,
-      createdAt: ts,
-      updatedAt: ts,
-    }
-    db.staff.push(rec)
-    if (rec.role === 'instructor') {
-      // 강사 역할로 만들면 비공개 강사 프로필이 함께 생긴다
-      db.instructors.push({
-        id: nextId(db.instructors),
-        staffId: rec.id,
-        displayName: name,
-        profileImageUrl: null,
-        career: '',
-        specialties: [],
-        introduction: '',
-        isPublic: false,
-        createdAt: ts,
-        updatedAt: ts,
-      })
-    }
-    commit()
-    return toStaff(rec)
-  },
+  // POST /staff(직원 추가)는 core-api 연동 완료 (POST /admins/staffs) — mock 없음
   // PUT /staff/:id(이름 수정)는 core-api 연동 완료 (PUT /admins/staffs/:id/name) — mock 없음
   'POST /staff/:id/password': (ctx) => {
     authenticate(ctx, ['admin'])
