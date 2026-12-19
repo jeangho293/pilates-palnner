@@ -5,7 +5,6 @@ import type { LoginResult, Me } from './types'
 /** core-api 로그인 오류 코드 → 화면 안내용 코드 (이메일 없음·비밀번호 불일치는 같은 안내로 묶는다) */
 const LOGIN_ERROR_CODE = {
   STAFF_CANT_LOGIN: 'INVALID_CREDENTIALS',
-  STAFF_ROLE_NOT_ALLOWED: 'ACCOUNT_EXITED',
 } as const
 
 export const authApi = {
