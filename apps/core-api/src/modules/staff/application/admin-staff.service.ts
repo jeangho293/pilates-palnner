@@ -4,24 +4,22 @@ import { StaffRepository } from '../infrastructure/staff.repository';
 import { PaginationOptions } from '@libs/utils';
 import { Staff, StaffRole, StaffStatus } from '../domain/staff.entity';
 import { AdminStaffResponseDto, StaffCreateDto } from '../presentation/dto';
-import { StaffAlreadyExistsException, StaffNotFoundException, StaffRoleNotAllowedException } from '../domain/exception';
+import { StaffAlreadyExistsException, StaffNotFoundException } from '../domain/exception';
 import { Transactional } from '@libs/decorators';
+import { Instructor } from '@modules/instructor/domain/instructor.entity';
+import { InstructorRepository } from '@modules/instructor/infrastructure/instructor.entity';
 
 @Injectable()
 export class AdminStaffService extends DddService {
-  constructor(private readonly staffRepository: StaffRepository) {
+  constructor(
+    private readonly staffRepository: StaffRepository,
+    private readonly instructorRepository: InstructorRepository
+  ) {
     super();
   }
 
   @Transactional()
-  async create({ staff, name, email, password, role }: { staff: Staff } & StaffCreateDto) {
-    if (staff.role !== StaffRole.ADMIN) {
-      throw new StaffRoleNotAllowedException({
-        clientMessage: '관리자만 직원을 생성할 수 있습니다.',
-        serverMessage: `관리자만 직원을 생성할 수 있습니다. role: ${staff.role}`,
-      });
-    }
-
+  async create({ name, email, password, role }: StaffCreateDto) {
     const [existingStaff] = await this.staffRepository.find({ email });
 
     if (existingStaff) {
@@ -31,6 +29,18 @@ export class AdminStaffService extends DddService {
     const newStaff = Staff.of({ name, email, password, role });
 
     await this.staffRepository.save([newStaff]);
+
+    if (newStaff.role === StaffRole.INSTRUCTOR) {
+      const newInstructor = Instructor.of({
+        staffId: newStaff.id,
+        name,
+        career: '',
+        specialties: [],
+        introduction: '',
+      });
+
+      await this.instructorRepository.save([newInstructor]);
+    }
   }
 
   async list() {}
