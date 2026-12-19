@@ -1,9 +1,13 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Post, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { AdminStaffService } from '../application/admin-staff.service';
 import { AdminStaffQueryDto, StaffChangeNameDto, StaffCreateDto } from './dto';
 import { Context, ContextKey } from '@libs/context';
-import type { Staff } from '../domain/staff.entity';
+import { AuthGuard } from '@libs/guards';
+import { Roles } from '@libs/decorators';
+import { type Staff, StaffRole } from '../domain/staff.entity';
 
+@UseGuards(AuthGuard)
+@Roles(StaffRole.ADMIN)
 @Controller('admins/staffs')
 export class AdminStaffController {
   constructor(

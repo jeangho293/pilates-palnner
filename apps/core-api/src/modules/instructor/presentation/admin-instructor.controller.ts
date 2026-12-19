@@ -1,7 +1,12 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Put, Query } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Put, Query, UseGuards } from '@nestjs/common';
+import { AuthGuard } from '@libs/guards';
+import { Roles } from '@libs/decorators';
+import { StaffRole } from '@modules/staff/domain/staff.entity';
 import { AdminInstructorService } from '../application/admin-instructor.service';
 import { AdminInstructorQueryDto, InstructorChangePublicDto } from './dto';
 
+@UseGuards(AuthGuard)
+@Roles(StaffRole.ADMIN)
 @Controller('admins/instructors')
 export class AdminInstructorController {
   constructor(private readonly adminInstructorService: AdminInstructorService) {}
