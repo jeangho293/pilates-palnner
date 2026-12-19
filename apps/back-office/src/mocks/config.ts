@@ -1,11 +1,5 @@
-/** mock 동작 설정. 데모 편의상 환경변수로 조정할 수 있다 (기획 9. 가정: 만료 시간 조정 가능). */
-function minutes(value: string | undefined, fallback: number): number {
-  const n = Number(value)
-  return Number.isFinite(n) && n > 0 ? n : fallback
-}
-
+/** mock 동작 설정 (응답 지연) */
 export const mockConfig = {
-  sessionTimeoutMs: minutes(import.meta.env.VITE_MOCK_SESSION_MINUTES, 30) * 60_000,
   delayMinMs: 200,
   delayMaxMs: 400,
 }

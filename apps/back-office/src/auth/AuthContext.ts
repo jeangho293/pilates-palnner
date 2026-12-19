@@ -9,7 +9,7 @@ export interface AuthContextValue {
   status: AuthStatus
   me: Me | null
   login: (email: string, password: string) => Promise<Me>
-  /** 로그아웃 API 호출 후 로그인 상태를 지운다 */
+  /** 저장한 토큰을 지우고 로그인 상태를 지운다 */
   logout: () => Promise<void>
 }
 
@@ -30,7 +30,7 @@ export function useMe(): Me {
 
 /**
  * 로그인 상태가 지워진 이유. RequireAuth가 로그인 화면으로 보낼 때 한 번 읽어 간다.
- * - expired: 30분 미사용 만료 / revoked: 다른 곳에서 세션이 끊김 / logout: 직접 로그아웃
+ * - expired: 토큰 유효 기간(1일) 만료 / revoked: 토큰이 더 이상 유효하지 않음(퇴사 등) / logout: 직접 로그아웃
  */
 export type LogoutReason = 'expired' | 'revoked' | 'logout'
 let pendingReason: LogoutReason | null = null

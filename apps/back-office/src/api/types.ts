@@ -25,13 +25,13 @@ export interface Me {
   email: string
   name: string
   role: Role
-  /** 강사 역할이면 연결된 강사 프로필 id */
-  instructorId: number | null
+  status: StaffStatus
 }
 
+/** POST /admins/auth/login 응답 (core-api) */
 export interface LoginResult {
-  token: string
-  me: Me
+  /** 유효 기간 1일 */
+  accessToken: string
 }
 
 /** 직원 상태: 준비(생성 직후, 첫 로그인 전) → 활성 → 퇴사 */

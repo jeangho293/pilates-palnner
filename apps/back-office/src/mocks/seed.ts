@@ -171,5 +171,5 @@ export function buildSeed(now = new Date()): Omit<DbShape, 'version'> {
     })
   }
 
-  return { staff, instructors, customers, sessions: [] }
+  return { staff, instructors, customers }
 }

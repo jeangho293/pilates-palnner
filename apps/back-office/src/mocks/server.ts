@@ -26,7 +26,6 @@ import {
   resetDb,
   type CustomerRecord,
   type InstructorRecord,
-  type SessionRecord,
   type StaffRecord,
 } from './db'
 import { startOfThisWeek } from './seed'
@@ -107,34 +106,38 @@ function sortBy<T>(rows: T[], get: (r: T) => string | number | boolean | null, o
 const isEmail = (v: string) => /^\S+@\S+\.\S+$/.test(v)
 
 // ── 인증 ────────────────────────────────────────────────
-function newToken() {
-  return `mock.${crypto.randomUUID()}`
+/**
+ * core-api가 발급한 accessToken(JWT)에서 staffId·만료 시각을 읽는다.
+ * 서명 검증은 core-api 몫이라, 아직 mock인 API는 내용만 보고 같은 id의 mock 직원으로 처리한다.
+ */
+function readAccessToken(token: string): { staffId: number; exp?: number } | null {
+  try {
+    const payload = JSON.parse(atob(token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as {
+      staffId?: unknown
+      exp?: unknown
+    }
+    if (typeof payload.staffId !== 'number') return null
+    return { staffId: payload.staffId, exp: typeof payload.exp === 'number' ? payload.exp : undefined }
+  } catch {
+    return null
+  }
 }
 
-function authenticate(ctx: Ctx, roles?: Role[]): { staff: StaffRecord; session: SessionRecord } {
+function authenticate(ctx: Ctx, roles?: Role[]): { staff: StaffRecord } {
   const db = getDb()
   if (!ctx.token) throw new ApiError(401, 'UNAUTHORIZED', '로그인이 필요합니다.')
-  const session = db.sessions.find((s) => s.token === ctx.token)
-  if (!session) throw new ApiError(401, 'UNAUTHORIZED', '로그인이 만료되었습니다. 다시 로그인하세요.')
-  const idle = Date.now() - new Date(session.lastActivityAt).getTime()
-  if (idle > mockConfig.sessionTimeoutMs) {
-    db.sessions = db.sessions.filter((s) => s !== session)
-    commit()
-    throw new ApiError(401, 'SESSION_EXPIRED', '오래 사용하지 않아 로그인이 만료되었습니다.')
+  const payload = readAccessToken(ctx.token)
+  if (!payload) throw new ApiError(401, 'UNAUTHORIZED', '로그인이 필요합니다.')
+  if (payload.exp && payload.exp * 1000 < Date.now()) {
+    throw new ApiError(401, 'SESSION_EXPIRED', '로그인이 만료되었습니다. 다시 로그인하세요.')
   }
-  const staff = db.staff.find((s) => s.id === session.staffId)
-  // 퇴사 처리된 직원의 기존 세션은 무효
-  if (!staff || staff.status === 'exited') {
-    db.sessions = db.sessions.filter((s) => s !== session)
-    commit()
-    throw new ApiError(401, 'UNAUTHORIZED', '로그인이 만료되었습니다. 다시 로그인하세요.')
-  }
-  session.lastActivityAt = nowIso()
-  commit()
+  const staff = db.staff.find((s) => s.id === payload.staffId)
+  // 퇴사 처리된 직원의 토큰은 무효
+  if (!staff || staff.status === 'exited') throw new ApiError(401, 'UNAUTHORIZED', '로그인이 필요합니다.')
   if (roles && !roles.includes(staff.role)) {
     throw new ApiError(403, 'FORBIDDEN', '이 기능을 사용할 권한이 없습니다.')
   }
-  return { staff, session }
+  return { staff }
 }
 
 function instructorOf(staffId: number): InstructorRecord | undefined {
@@ -147,7 +150,7 @@ function toMe(s: StaffRecord): Me {
     email: s.email,
     name: s.name,
     role: s.role,
-    instructorId: s.role === 'instructor' ? (instructorOf(s.id)?.id ?? null) : null,
+    status: s.status,
   }
 }
 
@@ -226,38 +229,6 @@ function needsWriting(i: InstructorRecord) {
 
 // ── 라우트 ───────────────────────────────────────────────
 const routes: Record<string, Handler> = {
-  // 인증
-  'POST /auth/login': (ctx) => {
-    const db = getDb()
-    const email = str(ctx.body.email).toLowerCase()
-    const password = typeof ctx.body.password === 'string' ? ctx.body.password : ''
-    const staff = db.staff.find((s) => s.email === email)
-    if (!staff || staff.password !== hashPassword(password, staff.email)) {
-      throw new ApiError(401, 'INVALID_CREDENTIALS', '이메일 또는 비밀번호가 올바르지 않습니다.')
-    }
-    if (staff.status === 'exited') {
-      throw new ApiError(403, 'ACCOUNT_EXITED', '퇴사 처리된 계정입니다. 관리자에게 문의하세요.')
-    }
-
-    // 준비 상태 직원은 첫 로그인에 성공하면 활성이 된다
-    if (staff.status === 'ready') {
-      staff.status = 'active'
-      staff.updatedAt = nowIso()
-    }
-    staff.lastLoginOn = nowIso()
-    const token = newToken()
-    db.sessions.push({ token, staffId: staff.id, createdAt: nowIso(), lastActivityAt: nowIso() })
-    commit()
-    return { token, me: toMe(staff) }
-  },
-  'POST /auth/logout': (ctx) => {
-    const db = getDb()
-    db.sessions = db.sessions.filter((s) => s.token !== ctx.token)
-    commit()
-    return undefined
-  },
-  'GET /auth/me': (ctx) => toMe(authenticate(ctx).staff),
-
   // 내 정보
   'PUT /me': (ctx) => {
     const { staff } = authenticate(ctx)
@@ -269,7 +240,7 @@ const routes: Record<string, Handler> = {
     return toMe(staff)
   },
   'POST /me/password': (ctx) => {
-    const { staff, session } = authenticate(ctx)
+    const { staff } = authenticate(ctx)
     const current = typeof ctx.body.currentPassword === 'string' ? ctx.body.currentPassword : ''
     const next = typeof ctx.body.newPassword === 'string' ? ctx.body.newPassword : ''
     if (staff.password !== hashPassword(current, staff.email)) {
@@ -280,9 +251,6 @@ const routes: Record<string, Handler> = {
     validatePassword(next, 'newPassword')
     staff.password = hashPassword(next, staff.email)
     staff.updatedAt = nowIso()
-    // 다른 기기(세션)의 로그인은 만료
-    const db = getDb()
-    db.sessions = db.sessions.filter((s) => s.staffId !== staff.id || s.token === session.token)
     commit()
     return undefined
   },
@@ -388,8 +356,6 @@ const routes: Record<string, Handler> = {
     validatePassword(password)
     s.password = hashPassword(password, s.email)
     s.updatedAt = nowIso()
-    const db = getDb()
-    db.sessions = db.sessions.filter((x) => x.staffId !== s.id)
     commit()
     return undefined
   },
@@ -407,8 +373,6 @@ const routes: Record<string, Handler> = {
       i.isPublic = false
       i.updatedAt = nowIso()
     }
-    const db = getDb()
-    db.sessions = db.sessions.filter((x) => x.staffId !== s.id)
     commit()
     return toStaff(s)
   },
@@ -526,14 +490,6 @@ export async function mockRequest<T>(req: MockRequest): Promise<T> {
 // 데모·디버깅용 도구 (개발 모드에서만 window.__boMock)
 if (import.meta.env.DEV && typeof window !== 'undefined') {
   ;(window as unknown as { __boMock: unknown }).__boMock = {
-    /** 지금 세션을 31분 전 활동으로 돌려 만료를 재현한다 */
-    expireSession() {
-      const db = getDb()
-      const past = new Date(Date.now() - mockConfig.sessionTimeoutMs - 60_000).toISOString()
-      db.sessions.forEach((s) => (s.lastActivityAt = past))
-      commit()
-      return '세션을 만료시켰습니다. 화면에서 아무 요청이나 보내면 로그인 화면으로 이동합니다.'
-    },
     /** 시드 데이터로 초기화 (로그아웃됨) */
     reset() {
       resetDb()

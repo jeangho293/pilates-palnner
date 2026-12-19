@@ -38,22 +38,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = useCallback(
     async (email: string, password: string): Promise<Me> => {
-      const { token: next, me } = await authApi.login({ email, password })
-      tokenStore.set(next)
+      const { accessToken } = await authApi.login({ email, password })
+      // 토큰을 먼저 저장해야 내 정보 요청에 Authorization 헤더가 붙는다
+      tokenStore.set(accessToken)
+      let me: Me
+      try {
+        me = await authApi.me()
+      } catch (e) {
+        tokenStore.clear()
+        throw e
+      }
       queryClient.clear()
       queryClient.setQueryData(ME_QUERY_KEY, me)
-      setToken(next)
+      setToken(accessToken)
       return me
     },
     [queryClient],
   )
 
+  // JWT라 서버에 지울 세션이 없다 — 저장한 토큰만 지운다
   const logout = useCallback(async () => {
-    try {
-      await authApi.logout()
-    } catch {
-      /* 이미 만료된 세션이어도 로컬 상태는 지운다 */
-    }
     setLogoutReason('logout')
     clearSession()
   }, [clearSession])

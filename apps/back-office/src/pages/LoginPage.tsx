@@ -33,7 +33,7 @@ function describeLoginError(error: ApiError): { title: string; description?: str
 }
 
 const REASON_MESSAGE: Record<string, string> = {
-  expired: '30분 동안 사용하지 않아 로그인이 만료되었습니다. 다시 로그인하세요.',
+  expired: '로그인한 지 하루가 지나 만료되었습니다. 다시 로그인하세요.',
   revoked: '로그인이 만료되었습니다. 다시 로그인하세요.',
 }
 

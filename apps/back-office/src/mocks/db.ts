@@ -41,19 +41,11 @@ export interface CustomerRecord {
   updatedAt: string
 }
 
-export interface SessionRecord {
-  token: string
-  staffId: number
-  createdAt: string
-  lastActivityAt: string
-}
-
 export interface DbShape {
   version: number
   staff: StaffRecord[]
   instructors: InstructorRecord[]
   customers: CustomerRecord[]
-  sessions: SessionRecord[]
 }
 
 /**
