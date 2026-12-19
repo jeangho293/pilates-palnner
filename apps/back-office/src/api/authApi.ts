@@ -35,7 +35,15 @@ export const authApi = {
 
 /** 내 정보 (bo-my-info) */
 export const accountApi = {
-  updateName: (name: string) => request<Me>({ method: 'PUT', url: '/me', body: { name } }),
+  /** 관리자·강사 공통. 응답 본문이 없어 성공 후 화면에서 내 정보를 갱신한다 */
+  updateName: async (name: string) => {
+    await request<{ data: Record<string, never> }>({
+      method: 'PUT',
+      url: '/admins/staffs/me/name',
+      body: { name },
+      mock: false,
+    })
+  },
   changePassword: (body: { currentPassword: string; newPassword: string }) =>
     request<void>({ method: 'POST', url: '/me/password', body }),
 }

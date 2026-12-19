@@ -2,6 +2,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { App, Button, Card, Col, Flex, Form, Input, Row, Typography } from 'antd'
 import { accountApi } from '../../api/authApi'
 import { isApiError } from '../../api/errors'
+import type { Me } from '../../api/types'
 import { ME_QUERY_KEY, useMe } from '../../auth/AuthContext'
 import { PageHeader } from '../../components/PageHeader'
 import { ROLE_LABEL } from '../../lib/format'
@@ -23,8 +24,8 @@ export function MyInfoPage() {
 
   const updateName = useMutation({
     mutationFn: (name: string) => accountApi.updateName(name),
-    onSuccess: (next) => {
-      queryClient.setQueryData(ME_QUERY_KEY, next)
+    onSuccess: (_, name) => {
+      queryClient.setQueryData<Me>(ME_QUERY_KEY, (prev) => (prev ? { ...prev, name } : prev))
       void queryClient.invalidateQueries({ queryKey: ['staff'] })
       message.success('이름을 저장했습니다.')
     },
@@ -76,7 +77,11 @@ export function MyInfoPage() {
               <Form.Item
                 label="이름"
                 name="name"
-                rules={[{ required: true, whitespace: true, message: '이름을 입력하세요' }]}
+                rules={[
+                  { required: true, whitespace: true, message: '이름을 입력하세요' },
+                  // core-api StaffChangeNameDto: 2자 이상
+                  { min: 2, transform: (v?: string) => v?.trim(), message: '이름은 2자 이상 입력하세요' },
+                ]}
               >
                 <Input maxLength={30} />
               </Form.Item>

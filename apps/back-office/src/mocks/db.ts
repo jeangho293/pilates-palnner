@@ -88,8 +88,4 @@ export function resetDb() {
   commit()
 }
 
-export function nextId(rows: { id: number }[]): number {
-  return rows.reduce((max, r) => Math.max(max, r.id), 0) + 1
-}
-
 commit()

@@ -11,7 +11,6 @@ import type {
   Instructor,
   InstructorHomeSummary,
   InstructorProfileInput,
-  Me,
   Page,
   Role,
   SortOrder,
@@ -140,16 +139,6 @@ function instructorOf(staffId: number): InstructorRecord | undefined {
   return getDb().instructors.find((i) => i.staffId === staffId)
 }
 
-function toMe(s: StaffRecord): Me {
-  return {
-    id: s.id,
-    email: s.email,
-    name: s.name,
-    role: s.role,
-    status: s.status,
-  }
-}
-
 function toStaff(s: StaffRecord): Staff {
   // password(해시)는 응답에서 절대 내보내지 않는다
   const { password: _omit, ...rest } = s
@@ -226,15 +215,7 @@ function needsWriting(i: InstructorRecord) {
 // ── 라우트 ───────────────────────────────────────────────
 const routes: Record<string, Handler> = {
   // 내 정보
-  'PUT /me': (ctx) => {
-    const { staff } = authenticate(ctx)
-    const name = str(ctx.body.name)
-    if (!name) invalid('이름을 입력하세요.', 'name')
-    staff.name = name
-    staff.updatedAt = nowIso()
-    commit()
-    return toMe(staff)
-  },
+  // PUT /me(이름 변경)는 core-api 연동 완료 (PUT /admins/staffs/me/name) — mock 없음
   'POST /me/password': (ctx) => {
     const { staff } = authenticate(ctx)
     const current = typeof ctx.body.currentPassword === 'string' ? ctx.body.currentPassword : ''
