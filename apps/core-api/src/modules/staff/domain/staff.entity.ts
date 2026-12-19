@@ -74,12 +74,20 @@ export class Staff extends DddBaseAggregate {
     }
   }
 
-  update(args: { name?: string; password?: string }) {
+  update(args: { name?: string; password?: string; lastLoginOn?: string }) {
     const changed = stripUndefined(args);
 
     if (changed) {
       Object.assign(this, changed);
     }
+  }
+
+  activate() {
+    this.status = StaffStatus.ACTIVE;
+  }
+
+  isReady() {
+    return this.status === StaffStatus.READY;
   }
 
   isExited() {

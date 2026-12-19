@@ -55,3 +55,14 @@ export class NotCorrectPasswordException extends DddException {
     });
   }
 }
+
+export class StaffExitedException extends DddException {
+  constructor({ email }: { email: string }) {
+    super({
+      statusCode: HttpStatus.FORBIDDEN,
+      errorCode: 'ACCOUNT_EXITED',
+      clientMessage: '퇴사 처리된 계정입니다. 관리자에게 문의하세요.',
+      serverMessage: `퇴사한 직원은 로그인할 수 없습니다. email: ${email}`,
+    });
+  }
+}
