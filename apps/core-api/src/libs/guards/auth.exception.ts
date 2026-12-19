@@ -24,3 +24,15 @@ export class SessionExpiredException extends DddException {
     });
   }
 }
+
+/** 로그인은 했지만 이 API를 쓸 수 있는 역할이 아닐 때 */
+export class ForbiddenException extends DddException {
+  constructor({ serverMessage }: { serverMessage: string }) {
+    super({
+      statusCode: HttpStatus.FORBIDDEN,
+      errorCode: 'FORBIDDEN',
+      clientMessage: '이 기능을 사용할 권한이 없습니다.',
+      serverMessage,
+    });
+  }
+}
