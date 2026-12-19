@@ -1,4 +1,4 @@
-/** 데모 계정 — 로그인 화면 안내와 mock 시드가 같은 값을 쓴다 (기획 6. 포트폴리오 품질) */
+/** mock 시드 직원 계정 (core-api 로컬 DB 시드와 같은 값). 아직 mock인 API가 쓰는 직원 데이터에 쓴다 */
 export const DEMO_ACCOUNTS = {
   admin: { email: 'admin@pilates.dev', password: 'admin1234!' },
   instructor: { email: 'sujin@pilates.dev', password: 'sujin1234!' },

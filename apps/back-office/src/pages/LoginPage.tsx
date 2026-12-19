@@ -1,11 +1,10 @@
 import { LockOutlined, MailOutlined } from '@ant-design/icons'
-import { Alert, Button, Card, Divider, Flex, Form, Input, Space, Typography } from 'antd'
+import { Alert, Button, Card, Flex, Form, Input, Typography } from 'antd'
 import { useState } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { isApiError, type ApiError } from '../api/errors'
 import { useAuth } from '../auth/AuthContext'
 import { FullPageSpin } from '../components/FullPageSpin'
-import { DEMO_ACCOUNTS } from '../lib/demoAccounts'
 import { paths } from '../routes/paths'
 import { tokens } from '../theme/tokens'
 
@@ -66,11 +65,6 @@ export function LoginPage() {
     } finally {
       setSubmitting(false)
     }
-  }
-
-  const fillDemo = (account: { email: string; password: string }) => {
-    form.setFieldsValue(account)
-    setError(null)
   }
 
   const errorView = error ? describeLoginError(error) : null
@@ -145,45 +139,8 @@ export function LoginPage() {
           <Typography.Text type="secondary" style={{ fontSize: 13 }}>
             비밀번호를 잊었다면 관리자에게 재설정을 요청하세요.
           </Typography.Text>
-
-          <Card size="small" style={{ background: tokens.neutral.bg }}>
-            <Typography.Text strong style={{ fontSize: 13 }}>
-              데모 계정
-            </Typography.Text>
-            <Divider style={{ margin: '8px 0' }} />
-            <Space orientation="vertical" size={4} style={{ width: '100%', fontSize: 13 }}>
-              <DemoRow label="관리자" account={DEMO_ACCOUNTS.admin} onFill={fillDemo} />
-              <DemoRow label="강사" account={DEMO_ACCOUNTS.instructor} onFill={fillDemo} />
-              <DemoRow label="준비 상태 강사" account={DEMO_ACCOUNTS.ready} onFill={fillDemo} />
-              <DemoRow label="퇴사 직원" account={DEMO_ACCOUNTS.exited} onFill={fillDemo} />
-            </Space>
-          </Card>
         </Flex>
       </Card>
-    </Flex>
-  )
-}
-
-function DemoRow({
-  label,
-  account,
-  onFill,
-}: {
-  label: string
-  account: { email: string; password: string }
-  onFill: (a: { email: string; password: string }) => void
-}) {
-  return (
-    <Flex align="center" justify="space-between" gap={8} wrap>
-      <Typography.Text style={{ fontSize: 13 }}>
-        <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-          {label}
-        </Typography.Text>{' '}
-        {account.email} / {account.password}
-      </Typography.Text>
-      <Button size="small" type="link" onClick={() => onFill(account)} style={{ padding: 0 }}>
-        입력
-      </Button>
     </Flex>
   )
 }
