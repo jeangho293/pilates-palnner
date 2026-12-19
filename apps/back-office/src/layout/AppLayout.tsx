@@ -2,10 +2,11 @@ import {
   DownOutlined,
   LogoutOutlined,
   MenuFoldOutlined,
+  MenuOutlined,
   MenuUnfoldOutlined,
   UserOutlined,
 } from '@ant-design/icons'
-import { App, Avatar, Breadcrumb, Button, Dropdown, Flex, Grid, Layout, Menu, Typography } from 'antd'
+import { App, Avatar, Breadcrumb, Button, Drawer, Dropdown, Flex, Grid, Layout, Menu, Typography } from 'antd'
 import type { MenuProps } from 'antd'
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react'
 import { Link, Outlet, useLocation, useMatches, useNavigate } from 'react-router-dom'
@@ -31,9 +32,12 @@ export function AppLayout() {
   const matches = useMatches()
   const screens = Grid.useBreakpoint()
 
-  // 태블릿 폭(<992px)에서는 Sider를 아이콘만 보이게 접는다
+  // 모바일(<768px): Sider를 숨기고 햄버거 버튼으로 여는 Drawer 메뉴를 쓴다
+  // 태블릿(<992px): Sider를 아이콘만 보이게 접는다
+  const isMobile = screens.md === false
   const [collapsedByUser, setCollapsedByUser] = useState<boolean | null>(null)
   const collapsed = collapsedByUser ?? !screens.lg
+  const [drawerOpen, setDrawerOpen] = useState(false)
 
   // ── 권한 ───────────────────────────────────────────
   const handles = matches.map((m) => m.handle as RouteHandle | undefined)
@@ -59,13 +63,16 @@ export function AppLayout() {
   }
 
   // ── 메뉴 ───────────────────────────────────────────
-  const menuItems = useMemo(() => buildMenuItems(me.role, collapsed), [me.role, collapsed])
+  const menuCollapsed = collapsed && !isMobile
+  const menuItems = useMemo(() => buildMenuItems(me.role, menuCollapsed), [me.role, menuCollapsed])
   const onMenuClick: MenuProps['onClick'] = ({ key }) => {
     const soon = findComingSoon(key)
     if (soon) {
       message.info(`${soon.label}은(는) ${soon.release}에서 열립니다.`)
       return
     }
+    // 모바일 Drawer 메뉴는 화면을 옮기면 닫는다
+    setDrawerOpen(false)
     navigate(key)
   }
 
@@ -105,8 +112,38 @@ export function AppLayout() {
     },
   }
 
+  const menu = (
+    <Menu
+      mode="inline"
+      inlineCollapsed={menuCollapsed}
+      selectedKeys={[selectedMenuKey(location.pathname)]}
+      items={menuItems}
+      onClick={onMenuClick}
+      style={{ borderInlineEnd: 'none' }}
+    />
+  )
+
+  // 모바일 헤더는 좁아서 브레드크럼 대신 현재 화면 이름만 보여 준다
+  const visibleCrumbs = isMobile ? crumbs.slice(-1) : crumbs
+
   return (
     <Layout style={{ minHeight: '100vh' }}>
+      {isMobile ? (
+        <Drawer
+          placement="left"
+          open={drawerOpen}
+          onClose={() => setDrawerOpen(false)}
+          size={tokens.layout.siderWidth}
+          closable={false}
+          styles={{ body: { padding: 0 } }}
+        >
+          <Link to={paths.home} className="bo-logo" aria-label="홈으로" onClick={() => setDrawerOpen(false)}>
+            <span className="bo-logo-mark">P</span>
+            <span className="bo-logo-text">필라테스 플래너</span>
+          </Link>
+          {menu}
+        </Drawer>
+      ) : (
       <Sider
         width={tokens.layout.siderWidth}
         collapsedWidth={tokens.layout.siderCollapsedWidth}
@@ -124,15 +161,9 @@ export function AppLayout() {
           <span className="bo-logo-mark">P</span>
           {!collapsed && <span className="bo-logo-text">필라테스 플래너</span>}
         </Link>
-        <Menu
-          mode="inline"
-          inlineCollapsed={collapsed}
-          selectedKeys={[selectedMenuKey(location.pathname)]}
-          items={menuItems}
-          onClick={onMenuClick}
-          style={{ borderInlineEnd: 'none' }}
-        />
+        {menu}
       </Sider>
+      )}
       <Layout style={{ minWidth: 0 }}>
         <Header
           style={{
@@ -141,21 +172,27 @@ export function AppLayout() {
             zIndex: 10,
             display: 'flex',
             alignItems: 'center',
-            gap: 12,
+            gap: isMobile ? 8 : 12,
+            paddingInline: isMobile ? 8 : undefined,
             borderBottom: `1px solid ${tokens.neutral.border}`,
           }}
         >
-          <Button
-            type="text"
-            aria-label={collapsed ? '메뉴 펼치기' : '메뉴 접기'}
-            icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
-            onClick={() => setCollapsedByUser(!collapsed)}
-          />
+          {isMobile ? (
+            <Button type="text" aria-label="메뉴 열기" icon={<MenuOutlined />} onClick={() => setDrawerOpen(true)} />
+          ) : (
+            <Button
+              type="text"
+              aria-label={collapsed ? '메뉴 펼치기' : '메뉴 접기'}
+              icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+              onClick={() => setCollapsedByUser(!collapsed)}
+            />
+          )}
           <Breadcrumb
-            style={{ flex: 1, minWidth: 0, overflow: 'hidden', whiteSpace: 'nowrap' }}
-            items={crumbs.map((c, i) => ({
+            className="bo-header-crumb"
+            style={{ flex: 1, minWidth: 0 }}
+            items={visibleCrumbs.map((c, i) => ({
               key: `${i}-${c.title}`,
-              title: c.path && i < crumbs.length - 1 ? <Link to={c.path}>{c.title}</Link> : c.title,
+              title: c.path && i < visibleCrumbs.length - 1 ? <Link to={c.path}>{c.title}</Link> : c.title,
             }))}
           />
           <Dropdown menu={userMenu} trigger={['click']} placement="bottomRight">
@@ -174,7 +211,7 @@ export function AppLayout() {
             </Button>
           </Dropdown>
         </Header>
-        <Content style={{ padding: screens.md ? '20px 24px 32px' : '16px', minWidth: 0 }}>
+        <Content style={{ padding: screens.md ? '20px 24px 32px' : '16px 12px 24px', minWidth: 0 }}>
           <CrumbContext.Provider value={setPageCrumb}>
             <Suspense fallback={<FullPageSpin />}>
               {forbidden ? <ForbiddenView onLeave={() => setApiForbiddenPath(null)} /> : <Outlet />}

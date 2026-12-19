@@ -52,7 +52,7 @@ export function StaffListPage() {
       ...list.sortProps('name'),
       render: (name: string, row) => <Link to={paths.staffDetail(row.id)}>{name}</Link>,
     },
-    { title: '이메일', dataIndex: 'email', ...list.sortProps('email'), ellipsis: true },
+    { title: '이메일', dataIndex: 'email', ...list.sortProps('email'), ellipsis: true, responsive: ['sm'] },
     {
       title: '역할',
       dataIndex: 'role',
@@ -76,6 +76,7 @@ export function StaffListPage() {
       dataIndex: 'lastLoginOn',
       ...list.sortProps('lastLoginOn'),
       width: 170,
+      responsive: ['lg'],
       render: (v: string | null) => formatDateTime(v),
     },
     {
@@ -83,12 +84,14 @@ export function StaffListPage() {
       dataIndex: 'createdAt',
       ...list.sortProps('createdAt'),
       width: 120,
+      responsive: ['lg'],
       render: (v: string) => formatDate(v),
     },
     {
       key: 'actions',
       width: 80,
       align: 'right',
+      responsive: ['md'],
       render: (_, row) => (
         <Button size="small" onClick={() => navigate(paths.staffDetail(row.id))}>
           상세
@@ -136,7 +139,7 @@ export function StaffListPage() {
           dataSource={query.data?.items}
           loading={query.isFetching}
           onChange={list.onTableChange}
-          scroll={{ x: 840 }}
+          scroll={{ x: 'max-content' }}
           pagination={{
             current: list.page,
             pageSize: list.pageSize,

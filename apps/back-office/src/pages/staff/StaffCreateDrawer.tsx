@@ -1,5 +1,5 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Drawer, Flex, Form, Input, Radio, Typography } from 'antd'
+import { Alert, App, Button, Drawer, Flex, Form, Grid, Input, Radio, Typography } from 'antd'
 import { isApiError } from '../../api/errors'
 import { staffApi } from '../../api/staffApi'
 import type { Role, StaffCreateInput } from '../../api/types'
@@ -15,6 +15,7 @@ interface Props {
 
 /** 직원 추가 Drawer (bo-staff-list) */
 export function StaffCreateDrawer({ open, onClose, onCreated }: Props) {
+  const screens = Grid.useBreakpoint()
   const [form] = Form.useForm<StaffCreateInput>()
   const role = Form.useWatch('role', form) as Role | undefined
   const { message } = App.useApp()
@@ -56,7 +57,7 @@ export function StaffCreateDrawer({ open, onClose, onCreated }: Props) {
       title="직원 추가"
       open={open}
       onClose={onClose}
-      size={480}
+      size={screens.sm ? 480 : '100%'}
       destroyOnHidden
       afterOpenChange={(visible) => {
         if (!visible) {

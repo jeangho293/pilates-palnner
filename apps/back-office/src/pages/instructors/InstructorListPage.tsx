@@ -90,6 +90,7 @@ export function InstructorListPage() {
       title: '사진',
       dataIndex: 'profileImageUrl',
       width: 72,
+      responsive: ['sm'],
       render: (_, row) => <InstructorAvatar name={row.displayName} profileImageUrl={row.profileImageUrl} size={36} />,
     },
     {
@@ -110,6 +111,7 @@ export function InstructorListPage() {
     {
       title: '전문 분야',
       dataIndex: 'specialties',
+      responsive: ['md'],
       render: (s: string[]) =>
         s.length ? (
           <Flex gap={4} wrap>
@@ -126,6 +128,7 @@ export function InstructorListPage() {
     {
       title: '연결된 직원',
       dataIndex: ['staff', 'email'],
+      responsive: ['lg'],
       render: (_, row) => (
         <Flex vertical>
           <Link to={paths.staffDetail(row.staff.id)}>{row.staff.name}</Link>
@@ -157,12 +160,14 @@ export function InstructorListPage() {
       dataIndex: 'createdAt',
       ...list.sortProps('createdAt'),
       width: 120,
+      responsive: ['lg'],
       render: (v: string) => formatDate(v),
     },
     {
       key: 'actions',
       width: 80,
       align: 'right',
+      responsive: ['md'],
       render: (_, row) => (
         <Button size="small" onClick={() => navigate(paths.instructorEdit(row.id))}>
           수정
@@ -210,7 +215,7 @@ export function InstructorListPage() {
           dataSource={query.data?.items}
           loading={query.isFetching && !visibility.isPending}
           onChange={list.onTableChange}
-          scroll={{ x: 860 }}
+          scroll={{ x: 'max-content' }}
           pagination={{
             current: list.page,
             pageSize: list.pageSize,

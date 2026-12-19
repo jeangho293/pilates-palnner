@@ -66,3 +66,27 @@ body {
 .bo-pre-line {
   white-space: pre-line;
 }
+
+/* 헤더 브레드크럼: 한 줄로, 넘치면 말줄임 */
+.bo-header-crumb ol {
+  flex-wrap: nowrap;
+  overflow: hidden;
+}
+.bo-header-crumb li {
+  white-space: nowrap;
+}
+.bo-header-crumb li:last-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* 모바일(<576px): 카드 안쪽 여백을 줄여 내용 폭을 확보한다 */
+@media (max-width: 575.98px) {
+  .ant-card .ant-card-body {
+    padding: 16px;
+  }
+  .ant-card .ant-card-head {
+    padding: 0 16px;
+  }
+}

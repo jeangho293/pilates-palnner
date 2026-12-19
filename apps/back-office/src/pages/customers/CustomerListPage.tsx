@@ -54,18 +54,21 @@ export function CustomerListPage() {
       title: '가입일',
       dataIndex: 'createdAt',
       ...list.sortProps('createdAt'),
+      responsive: ['sm'],
       render: (v: string) => formatDateTime(v),
     },
     {
       title: '개인정보 동의일',
       dataIndex: 'privacyAgreedOn',
       ...list.sortProps('privacyAgreedOn'),
+      responsive: ['md'],
       render: (v: string | null) => formatDateTime(v),
     },
     {
       key: 'actions',
       width: 80,
       align: 'right',
+      responsive: ['md'],
       render: (_, row) => (
         <Button size="small" onClick={() => navigate(paths.customerDetail(row.id))}>
           상세
@@ -108,7 +111,7 @@ export function CustomerListPage() {
           dataSource={query.data?.items}
           loading={query.isFetching}
           onChange={list.onTableChange}
-          scroll={{ x: 680 }}
+          scroll={{ x: 'max-content' }}
           pagination={{
             current: list.page,
             pageSize: list.pageSize,
