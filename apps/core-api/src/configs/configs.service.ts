@@ -17,4 +17,8 @@ export class ConfigsService {
   get mysql() {
     return this.configService.getOrThrow<DataSourceOptions>('mysql');
   }
+
+  get jwt() {
+    return this.configService.getOrThrow<{ secret: string }>('jwt');
+  }
 }

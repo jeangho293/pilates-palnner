@@ -7,9 +7,10 @@ import { ContextMiddleware, UUIDMiddleware } from '@middlewares';
 import { APP_FILTER, APP_INTERCEPTOR } from '@nestjs/core';
 import { ExceptionFilter } from '@libs/filters';
 import { RequestLoggerInterceptor } from '@libs/interceptors';
+import { JwtModule } from '@libs/jwt';
 
 @Module({
-  imports: [ConfigsModule, ContextModule, DatabasesModule, GlobalDomainModule],
+  imports: [ConfigsModule, ContextModule, DatabasesModule, JwtModule, GlobalDomainModule],
   controllers: [],
   providers: [
     { provide: APP_FILTER, useClass: ExceptionFilter },
