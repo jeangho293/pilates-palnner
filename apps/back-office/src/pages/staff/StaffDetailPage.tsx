@@ -175,10 +175,10 @@ export function StaffDetailPage() {
               <div style={{ flex: 1, minWidth: 180 }}>
                 <Flex align="center" gap={8}>
                   <Typography.Text strong>연결된 강사 프로필</Typography.Text>
-                  <Tag variant="filled">준비 중</Tag>
+                  <Tag variant="filled">없음</Tag>
                 </Flex>
                 <Typography.Text type="secondary" style={{ fontSize: 13 }}>
-                  강사 프로필 기능을 준비하고 있습니다. 준비가 끝나면 이곳에서 연결된 강사 프로필을 확인할 수 있습니다.
+                  이 강사 계정에는 연결된 강사 프로필이 없습니다. 강사 역할로 새로 만든 계정은 강사 프로필이 함께 생깁니다.
                 </Typography.Text>
               </div>
             </Flex>

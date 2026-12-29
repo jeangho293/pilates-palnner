@@ -1,5 +1,4 @@
 import { API_ERROR_CODES, ApiError, toApiError, type ApiErrorCode } from './errors'
-import { mockRequest } from '../mocks/server'
 
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'DELETE'
 
@@ -10,19 +9,12 @@ export interface RequestConfig {
   body?: unknown
   /** false면 로그인 토큰을 붙이지 않고, 401·403 공통 처리도 하지 않는다 (예: 로그인) */
   auth?: boolean
-  /**
-   * 이 요청의 mock 사용 여부. 생략하면 전역 설정(VITE_USE_MOCK)을 따른다.
-   * core-api 연동이 끝난 엔드포인트는 false로 두어 항상 실제 API를 호출한다.
-   */
-  mock?: boolean
 }
 
 /**
  * core-api 주소. 기본값 '/api'는 Vite 개발 서버 프록시(vite.config.ts)를 거쳐 core-api(3000)로 간다.
- * 연동된 엔드포인트(mock: false)나 VITE_USE_MOCK=false 일 때 이 주소로 실제 요청을 보낸다.
  */
 export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? '/api'
-export const USE_MOCK: boolean = import.meta.env.VITE_USE_MOCK !== 'false'
 
 /**
  * core-api가 돌려준 파일 경로(예: `/uploads/instructors/a.png`)를 화면에서 쓸 주소로 바꾼다.
@@ -150,9 +142,7 @@ export async function request<T>(config: RequestConfig): Promise<T> {
   const useAuth = config.auth !== false
   const token = useAuth ? tokenStore.get() : null
   try {
-    return (config.mock ?? USE_MOCK)
-      ? await mockRequest<T>({ ...config, token })
-      : await realFetch<T>(config, token)
+    return await realFetch<T>(config, token)
   } catch (e) {
     const error = toApiError(e)
     if (useAuth) {

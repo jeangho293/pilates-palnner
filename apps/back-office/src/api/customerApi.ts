@@ -12,7 +12,7 @@ interface CustomerSearchQuery {
   joined?: 'thisWeek'
 }
 
-/** 고객 조회 (관리자 전용) — core-api 연동 완료 (항상 실제 API 호출). 백오피스는 조회만 한다 */
+/** 고객 조회 (관리자 전용). 백오피스는 조회만 한다 */
 export const customerApi = {
   list: async (params: CustomerListParams): Promise<Page<CustomerListItem>> => {
     const query: CustomerSearchQuery = {
@@ -27,7 +27,6 @@ export const customerApi = {
       method: 'GET',
       url: '/admins/customers/search',
       params: query,
-      mock: false,
     })
     return { items: data.customers, total: data.total, page: params.page, pageSize: params.pageSize }
   },
@@ -35,7 +34,6 @@ export const customerApi = {
     const { data } = await request<{ data: CustomerDetail }>({
       method: 'GET',
       url: `/admins/customers/${id}`,
-      mock: false,
     })
     return data
   },
@@ -44,7 +42,6 @@ export const customerApi = {
     const { data } = await request<{ data: { phoneNumber: string | null } }>({
       method: 'GET',
       url: `/admins/customers/${id}/phone`,
-      mock: false,
     })
     return data
   },

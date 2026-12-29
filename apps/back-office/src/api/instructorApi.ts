@@ -52,16 +52,16 @@ function toProfileBody(v: Partial<InstructorProfileInput>) {
 async function uploadPhoto(url: string, file: File): Promise<string> {
   const body = new FormData()
   body.append('file', file)
-  const { data } = await request<{ data: { profileImageUrl: string } }>({ method: 'POST', url, body, mock: false })
+  const { data } = await request<{ data: { profileImageUrl: string } }>({ method: 'POST', url, body })
   return toFileUrl(data.profileImageUrl) ?? ''
 }
 
 async function removePhoto(url: string): Promise<void> {
-  await request<{ data: Record<string, never> }>({ method: 'DELETE', url, mock: false })
+  await request<{ data: Record<string, never> }>({ method: 'DELETE', url })
 }
 
 export const instructorApi = {
-  /** 강사 프로필 목록·검색·공개 필터 — core-api 연동 완료 (항상 실제 API 호출) */
+  /** 강사 프로필 목록·검색·공개 필터 */
   list: async (params: InstructorListParams): Promise<Page<Instructor>> => {
     const query: InstructorSearchQuery = {
       page: params.page,
@@ -75,7 +75,6 @@ export const instructorApi = {
       method: 'GET',
       url: '/admins/instructors/search',
       params: query,
-      mock: false,
     })
     return {
       items: data.instructors.map(toInstructor),
@@ -84,49 +83,45 @@ export const instructorApi = {
       pageSize: params.pageSize,
     }
   },
-  /** 강사 프로필 상세 (관리자) — core-api 연동 완료 */
+  /** 강사 프로필 상세 (관리자) */
   get: async (id: number): Promise<Instructor> => {
     const { data } = await request<{ data: InstructorResponse }>({
       method: 'GET',
       url: `/admins/instructors/${id}`,
-      mock: false,
     })
     return toInstructor(data)
   },
-  /** 강사 프로필 수정 (관리자) — core-api 연동 완료 (응답 본문 없음). 사진은 사진 업로드 API로 따로 바꾼다 */
+  /** 강사 프로필 수정 (관리자) (응답 본문 없음). 사진은 사진 업로드 API로 따로 바꾼다 */
   update: async (id: number, body: InstructorProfileInput): Promise<void> => {
     await request<{ data: Record<string, never> }>({
       method: 'PUT',
       url: `/admins/instructors/${id}`,
       body: toProfileBody(body),
-      mock: false,
     })
   },
-  /** 고객 웹 공개 여부 변경 — core-api 연동 완료 (응답 본문 없음) */
+  /** 고객 웹 공개 여부 변경 (응답 본문 없음) */
   setVisibility: async (id: number, isPublic: boolean): Promise<void> => {
     await request<{ data: Record<string, never> }>({
       method: 'PUT',
       url: `/admins/instructors/${id}/public`,
       body: { isPublic },
-      mock: false,
     })
   },
-  /** 사진 업로드·삭제 (관리자) — core-api 연동 완료. 올리거나 지우는 즉시 저장된다 */
+  /** 사진 업로드·삭제 (관리자). 올리거나 지우는 즉시 저장된다 */
   uploadPhoto: (id: number, file: File) => uploadPhoto(`/admins/instructors/${id}/photo`, file),
   removePhoto: (id: number) => removePhoto(`/admins/instructors/${id}/photo`),
   /** 내 사진 업로드·삭제 (강사 본인) */
   uploadMyPhoto: (file: File) => uploadPhoto('/admins/instructors/me/photo', file),
   removeMyPhoto: () => removePhoto('/admins/instructors/me/photo'),
-  /** 내 강사 프로필 (강사 본인, bo-my-instructor-profile) — core-api 연동 완료 */
+  /** 내 강사 프로필 (강사 본인, bo-my-instructor-profile) */
   getMine: async (): Promise<Instructor> => {
     const { data } = await request<{ data: InstructorResponse }>({
       method: 'GET',
       url: '/admins/instructors/me',
-      mock: false,
     })
     return toInstructor(data)
   },
-  /** 내 강사 프로필 수정 — core-api 연동 완료 (응답 본문 없음). 공개 여부는 보내지 않는다 */
+  /** 내 강사 프로필 수정 (응답 본문 없음). 공개 여부는 보내지 않는다 */
   updateMine: async (body: Omit<InstructorProfileInput, 'isPublic'>): Promise<void> => {
     const { isPublic: _ignored, ...profile } = toProfileBody(body)
     void _ignored
@@ -134,7 +129,6 @@ export const instructorApi = {
       method: 'PUT',
       url: '/admins/instructors/me',
       body: profile,
-      mock: false,
     })
   },
 }

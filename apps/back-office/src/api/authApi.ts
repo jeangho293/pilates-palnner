@@ -15,7 +15,6 @@ export const authApi = {
         url: '/admins/auth/login',
         body,
         auth: false,
-        mock: false,
       })
       return data
     } catch (e) {
@@ -28,7 +27,7 @@ export const authApi = {
     }
   },
   me: async () => {
-    const { data } = await request<{ data: Me }>({ method: 'GET', url: '/admins/auth/me', mock: false })
+    const { data } = await request<{ data: Me }>({ method: 'GET', url: '/admins/auth/me' })
     return data
   },
 }
@@ -41,7 +40,6 @@ export const accountApi = {
       method: 'PUT',
       url: '/admins/staffs/me/name',
       body: { name },
-      mock: false,
     })
   },
   /** 관리자·강사 공통. 현재 비밀번호가 틀리면 400 INVALID_CURRENT_PASSWORD */
@@ -50,7 +48,6 @@ export const accountApi = {
       method: 'PUT',
       url: '/admins/staffs/me/password',
       body,
-      mock: false,
     })
   },
 }
