@@ -11,4 +11,6 @@ export const paths = {
   customerDetail: (id: number | string) => `/customers/${id}`, // bo-customer-detail
   myInfo: '/my/info', // bo-my-info
   forbidden: '/403', // bo-forbidden
+  // 백오피스 MVP2
+  membershipProducts: '/membership-products', // bo-membership-products
 } as const

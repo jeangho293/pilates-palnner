@@ -11,6 +11,8 @@ interface Props<K extends string> {
   filterOptions: { label: string; value: K }[]
   onFilterChange: (v: K) => void
   summary?: ReactNode
+  /** 검색이 없는 목록 (예: 회원권 상품) */
+  hideSearch?: boolean
 }
 
 /** 목록 상단: 검색 + 세그먼트 필터 + 요약 */
@@ -22,11 +24,13 @@ export function ListToolbar<K extends string>({
   filterOptions,
   onFilterChange,
   summary,
+  hideSearch = false,
 }: Props<K>) {
   const [text, setText] = useState(q)
   const debounced = useDebouncedCallback(onSearch, 300)
   return (
     <Flex align="center" gap={8} wrap style={{ marginBottom: 12 }}>
+      {!hideSearch && (
       <Input
         allowClear
         prefix={<SearchOutlined />}
@@ -40,6 +44,7 @@ export function ListToolbar<K extends string>({
         style={{ maxWidth: 280, flex: '1 1 200px' }}
         aria-label={placeholder}
       />
+      )}
       <Segmented<K> options={filterOptions} value={filter} onChange={onFilterChange} />
       {summary && (
         <Typography.Text type="secondary" style={{ marginLeft: 'auto', fontSize: 13 }}>

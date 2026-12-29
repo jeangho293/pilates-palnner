@@ -133,3 +133,32 @@ export interface InstructorHomeSummary {
 }
 
 export type HomeSummary = AdminHomeSummary | InstructorHomeSummary
+
+// ── 백오피스 MVP2 ──────────────────────────────────────────
+
+/** 수업 종류 (수업 일정·회원권 상품·회원권 공용) */
+export type ClassType = 'group' | 'private'
+
+export type MembershipProductStatus = 'on_sale' | 'stopped'
+
+/** 회원권 상품 (GET /admins/membership-products) */
+export interface MembershipProduct {
+  id: number
+  name: string
+  classType: ClassType
+  totalCount: number
+  validDays: number
+  price: number
+  status: MembershipProductStatus
+  createdAt: string
+  updatedAt: string
+}
+
+export type MembershipProductSortField = 'name' | 'classType' | 'totalCount' | 'validDays' | 'price' | 'createdAt'
+export type MembershipProductStatusFilter = 'all' | MembershipProductStatus
+
+export interface MembershipProductListParams extends ListParams<MembershipProductSortField> {
+  status?: MembershipProductStatusFilter
+}
+
+export type MembershipProductCreateInput = Pick<MembershipProduct, 'name' | 'classType' | 'totalCount' | 'validDays' | 'price'>

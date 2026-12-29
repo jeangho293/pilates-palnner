@@ -9,6 +9,7 @@ import { paths } from './paths'
 const h = (handle: RouteHandle) => handle
 
 const center = { title: '센터 관리' }
+const ops = { title: '운영' }
 
 export const router = createBrowserRouter([
   {
@@ -86,6 +87,13 @@ export const router = createBrowserRouter([
                 }),
               },
             ],
+          },
+          {
+            path: 'membership-products',
+            handle: h({ roles: ADMIN_ONLY, crumbs: [ops, { title: '회원권 상품' }] }),
+            lazy: async () => ({
+              Component: (await import('../pages/membership/MembershipProductsPage')).MembershipProductsPage,
+            }),
           },
           {
             path: 'my/instructor-profile',

@@ -4,6 +4,7 @@ import {
   HomeOutlined,
   IdcardOutlined,
   MessageOutlined,
+  ShoppingOutlined,
   SolutionOutlined,
   TeamOutlined,
   UserOutlined,
@@ -42,6 +43,11 @@ const NAV_GROUPS: { key: string; title?: string; items: NavLeaf[] }[] = [
       { key: paths.instructorList, label: '강사 프로필', icon: <IdcardOutlined />, roles: ['admin'] },
       { key: paths.customerList, label: '고객', icon: <SolutionOutlined />, roles: ['admin'] },
     ],
+  },
+  {
+    key: 'g-ops',
+    title: '운영',
+    items: [{ key: paths.membershipProducts, label: '회원권 상품', icon: <ShoppingOutlined />, roles: ['admin'] }],
   },
   {
     key: 'g-instructor',
@@ -107,6 +113,7 @@ export function selectedMenuKey(pathname: string): string {
     paths.staffList,
     paths.instructorList,
     paths.customerList,
+    paths.membershipProducts,
     paths.myInstructorProfile,
     paths.myInfo,
   ]
