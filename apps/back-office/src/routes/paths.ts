@@ -14,4 +14,8 @@ export const paths = {
   // 백오피스 MVP2
   membershipProducts: '/membership-products', // bo-membership-products
   schedule: '/schedule', // bo-schedule (강사는 내 수업 일정)
+  consultationBoard: '/consultations', // bo-consultation-board
+  consultationDetail: (id: number | string) => `/consultations/${id}`, // bo-consultation-detail
+  memberList: '/members', // bo-member-list
+  memberDetail: (id: number | string) => `/members/${id}`, // bo-member-detail
 } as const

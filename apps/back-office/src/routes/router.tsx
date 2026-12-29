@@ -89,6 +89,38 @@ export const router = createBrowserRouter([
             ],
           },
           {
+            path: 'consultations',
+            handle: h({ roles: ADMIN_ONLY, crumbs: [ops, { title: '상담 CRM', path: paths.consultationBoard }] }),
+            children: [
+              {
+                index: true,
+                lazy: async () => ({
+                  Component: (await import('../pages/consultations/ConsultationBoardPage')).ConsultationBoardPage,
+                }),
+              },
+              {
+                path: ':consultationId',
+                lazy: async () => ({
+                  Component: (await import('../pages/consultations/ConsultationDetailPage')).ConsultationDetailPage,
+                }),
+              },
+            ],
+          },
+          {
+            path: 'members',
+            handle: h({ roles: ADMIN_ONLY, crumbs: [ops, { title: '회원·회원권', path: paths.memberList }] }),
+            children: [
+              {
+                index: true,
+                lazy: async () => ({ Component: (await import('../pages/members/MemberListPage')).MemberListPage }),
+              },
+              {
+                path: ':memberId',
+                lazy: async () => ({ Component: (await import('../pages/members/MemberDetailPage')).MemberDetailPage }),
+              },
+            ],
+          },
+          {
             path: 'schedule',
             handle: h({ roles: ALL_ROLES, crumbs: [ops, { title: '시간표' }] }),
             lazy: async () => ({ Component: (await import('../pages/schedule/SchedulePage')).SchedulePage }),

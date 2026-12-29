@@ -16,3 +16,41 @@ export const MEMBERSHIP_PRODUCT_STATUS_LABEL = { on_sale: '판매 중', stopped:
 
 /** 금액 (예: 300,000원) */
 export const formatWon = (v: number | null | undefined) => (v === null || v === undefined ? '-' : `${v.toLocaleString('ko-KR')}원`)
+
+export const CONSULTATION_STAGE_LABEL = {
+  applied: '신청',
+  contacted: '연락 완료',
+  trial_scheduled: '체험 예약',
+  trial_done: '체험 완료',
+  enrolled: '등록 완료',
+  dropped: '이탈',
+} as const
+
+/** 칸반 열 순서 */
+export const CONSULTATION_STAGES = ['applied', 'contacted', 'trial_scheduled', 'trial_done', 'enrolled', 'dropped'] as const
+
+/** 허용 단계 이동 (core-api와 같은 규칙) */
+export const CONSULTATION_NEXT_STAGES = {
+  applied: ['contacted', 'dropped'],
+  contacted: ['trial_scheduled', 'enrolled', 'dropped'],
+  trial_scheduled: ['trial_done', 'dropped'],
+  trial_done: ['enrolled', 'dropped'],
+  enrolled: [],
+  dropped: [],
+} as const
+
+export const CHANNEL_LABEL = { web: '고객 웹', phone: '전화' } as const
+
+export const DESIRED_CLASS_TYPE_LABEL = { group: '그룹', private: '개인', undecided: '미정' } as const
+
+export const LEAD_SOURCE_LABEL = {
+  search: '검색',
+  instagram: '인스타그램',
+  blog: '블로그',
+  referral: '지인 소개',
+  walk_in: '방문',
+  other: '기타',
+} as const
+
+export const MEMBERSHIP_STATUS_LABEL = { active: '사용 중', holding: '홀딩', expired: '만료', exhausted: '소진' } as const
+export const MEMBERSHIP_STATUS_COLOR = { active: 'success', holding: 'warning', expired: 'default', exhausted: 'error' } as const

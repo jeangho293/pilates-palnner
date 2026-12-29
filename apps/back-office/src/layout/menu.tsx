@@ -30,7 +30,7 @@ interface ComingSoon {
   label: string
   icon: ReactNode
   roles: Role[]
-  release: 'MVP2' | 'MVP3'
+  release: 'MVP3' | 'MVP4'
 }
 
 const NAV_GROUPS: { key: string; title?: string; items: NavLeaf[] }[] = [
@@ -48,7 +48,9 @@ const NAV_GROUPS: { key: string; title?: string; items: NavLeaf[] }[] = [
     key: 'g-ops',
     title: '운영',
     items: [
+      { key: paths.consultationBoard, label: '상담 CRM', icon: <MessageOutlined />, roles: ['admin'] },
       { key: paths.schedule, label: '시간표', icon: <CalendarOutlined />, roles: ['admin'] },
+      { key: paths.memberList, label: '회원·회원권', icon: <WalletOutlined />, roles: ['admin'] },
       { key: paths.membershipProducts, label: '회원권 상품', icon: <ShoppingOutlined />, roles: ['admin'] },
     ],
   },
@@ -64,8 +66,6 @@ const NAV_GROUPS: { key: string; title?: string; items: NavLeaf[] }[] = [
 
 /** 준비 중 메뉴 — 클릭하면 안내만 띄운다 */
 export const COMING_SOON: ComingSoon[] = [
-  { key: 'soon:crm', label: '상담 CRM', icon: <MessageOutlined />, roles: ['admin'], release: 'MVP2' },
-  { key: 'soon:membership', label: '회원·회원권', icon: <WalletOutlined />, roles: ['admin'], release: 'MVP2' },
   { key: 'soon:attendance', label: '예약·출석', icon: <CheckSquareOutlined />, roles: ['admin', 'instructor'], release: 'MVP3' },
 ]
 
@@ -118,6 +118,8 @@ export function selectedMenuKey(pathname: string): string {
     paths.customerList,
     paths.membershipProducts,
     paths.schedule,
+    paths.consultationBoard,
+    paths.memberList,
     paths.myInstructorProfile,
     paths.myInfo,
   ]

@@ -194,3 +194,115 @@ export interface ClassSessionCreateInput {
   /** 매주 반복: ISO 요일(1=월…7=일), 1~12주 */
   repeat?: { weekdays: number[]; weeks: number }
 }
+
+export type ConsultationStage = 'applied' | 'contacted' | 'trial_scheduled' | 'trial_done' | 'enrolled' | 'dropped'
+export type ConsultationChannel = 'web' | 'phone'
+export type DesiredClassType = 'group' | 'private' | 'undecided'
+export type LeadSource = 'search' | 'instagram' | 'blog' | 'referral' | 'walk_in' | 'other'
+
+/** 상담 CRM 카드 (GET /admins/consultations/board) */
+export interface ConsultationCard {
+  id: number
+  name: string
+  phoneNumberMasked: string
+  channel: ConsultationChannel
+  desiredClassType: DesiredClassType
+  leadSource: LeadSource
+  stage: ConsultationStage
+  stageChangedOn: string
+  /** 현재 단계에 머문 시간(시간) */
+  hoursInStage: number
+  assignee: { id: number; name: string } | null
+  trialSession: { id: number; title: string; startedOn: string; instructorName: string } | null
+  dropReason: string | null
+  memberId: number | null
+  createdAt: string
+}
+
+export interface ConsultationDetail extends ConsultationCard {
+  phoneNumber: string
+  desiredTimeSlot: string | null
+  inquiry: string | null
+  customerId: number | null
+  notes: { id: number; content: string; author: { id: number; name: string }; createdAt: string }[]
+  histories: {
+    id: number
+    fromStage: ConsultationStage | null
+    toStage: ConsultationStage
+    reason: string | null
+    changedBy: { id: number; name: string } | null
+    createdAt: string
+  }[]
+}
+
+export interface ConsultationCreateInput {
+  name: string
+  phoneNumber: string
+  desiredClassType: DesiredClassType
+  desiredTimeSlot?: string
+  leadSource: LeadSource
+  inquiry?: string
+  assigneeId?: number
+}
+
+export interface ConsultationStageInput {
+  stage: ConsultationStage
+  trialSessionId?: number
+  dropReason?: string
+  enrollment?: { productId: number; startedOn: string; paidAmount: number }
+}
+
+export type MembershipStatus = 'active' | 'holding' | 'expired' | 'exhausted'
+
+export interface MembershipSummary {
+  id: number
+  productName: string
+  classType: ClassType
+  totalCount: number
+  remainingCount: number
+  startedOn: string
+  expiredOn: string
+  status: MembershipStatus
+}
+
+/** 회원 목록 항목 (GET /admins/members/search) */
+export interface MemberListItem {
+  id: number
+  name: string
+  phoneNumberMasked: string | null
+  registeredOn: string
+  currentMembership: MembershipSummary | null
+}
+
+export interface MemberDetail {
+  id: number
+  name: string
+  phoneNumber: string
+  phoneNumberMasked: string | null
+  memo: string | null
+  registeredOn: string
+  customerId: number | null
+  sourceConsultationId: number | null
+  memberships: (MembershipSummary & {
+    paidAmount: number
+    paymentMethod: 'onsite' | 'toss'
+    issuedBy: { id: number; name: string } | null
+    createdAt: string
+    adjustments: {
+      id: number
+      delta: number
+      beforeCount: number
+      afterCount: number
+      reason: string
+      adjustedBy: { id: number; name: string }
+      createdAt: string
+    }[]
+  })[]
+}
+
+export type MemberSortField = 'name' | 'registeredOn' | 'remainingCount' | 'expiredOn'
+export type MemberStatusFilter = 'all' | MembershipStatus
+
+export interface MemberListParams extends ListParams<MemberSortField> {
+  status?: MemberStatusFilter
+}
