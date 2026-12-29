@@ -59,4 +59,19 @@ export class Instructor extends DddBaseAggregate {
   changePublic(isPublic: boolean) {
     this.isPublic = isPublic;
   }
+
+  /**
+   * 고객 웹에 보이는 소개 내용을 바꾼다. 사진은 changeProfileImage로 따로 바꾼다.
+   */
+  updateProfile(args: { name: string; career: string; specialties: string[]; introduction: string }) {
+    this.name = args.name;
+    this.career = args.career;
+    // NOTE: 공백·중복을 정리해 저장한다.
+    this.specialties = [...new Set(args.specialties.map((specialty) => specialty.trim()).filter(Boolean))];
+    this.introduction = args.introduction;
+  }
+
+  changeProfileImage(profileImageUrl: string | null) {
+    this.profileImageUrl = profileImageUrl;
+  }
 }

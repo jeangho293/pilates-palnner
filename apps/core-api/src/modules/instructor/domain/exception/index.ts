@@ -22,3 +22,14 @@ export class InstructorStaffExitedException extends DddException {
     });
   }
 }
+
+export class MyInstructorProfileNotFoundException extends DddException {
+  constructor({ staffId }: { staffId: number }) {
+    super({
+      statusCode: HttpStatus.NOT_FOUND,
+      errorCode: 'INSTRUCTOR_NOT_FOUND',
+      clientMessage: '연결된 강사 프로필이 없습니다. 관리자에게 문의하세요.',
+      serverMessage: `연결된 강사 프로필이 없습니다. staffId: ${staffId}`,
+    });
+  }
+}
