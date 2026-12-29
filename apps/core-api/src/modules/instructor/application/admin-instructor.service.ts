@@ -6,18 +6,23 @@ import { StaffRepository } from '@modules/staff/infrastructure/staff.repository'
 import { AdminInstructorResponseDto, AdminInstructorUpdateDto, InstructorProfileUpdateDto } from '../presentation/dto';
 import {
   InstructorNotFoundException,
+  InstructorPhotoInvalidTypeException,
+  InstructorPhotoRequiredException,
+  InstructorPhotoTooLargeException,
   InstructorStaffExitedException,
   MyInstructorProfileNotFoundException,
 } from '../domain/exception';
 import { StaffNotFoundException } from '@modules/staff/domain/exception';
 import { Staff, StaffStatus } from '@modules/staff/domain/staff.entity';
 import { Instructor } from '../domain/instructor.entity';
+import { detectImageExtension, FileStorage, IMAGE_MAX_BYTES, UploadedImageFile } from '@libs/storage';
 
 @Injectable()
 export class AdminInstructorService extends DddService {
   constructor(
     private readonly instructorRepository: InstructorRepository,
-    private readonly staffRepository: StaffRepository
+    private readonly staffRepository: StaffRepository,
+    private readonly fileStorage: FileStorage
   ) {
     super();
   }
@@ -87,6 +92,52 @@ export class AdminInstructorService extends DddService {
     instructor.updateProfile(profile);
 
     await this.instructorRepository.save([instructor]);
+  }
+
+  /**
+   * 사진을 저장하고 profileImageUrl을 바꾼다. 관리자는 id로, 강사는 본인(staff) 프로필만.
+   */
+  async changePhoto({ id, staff, file }: { id?: number; staff?: Staff; file?: UploadedImageFile }) {
+    const extension = this.validatePhoto(file);
+    const instructor = staff ? await this.getMyInstructor(staff) : await this.getInstructor(id);
+    const previousUrl = instructor.profileImageUrl;
+
+    const profileImageUrl = await this.fileStorage.save({ directory: 'instructors', extension, buffer: file.buffer });
+
+    instructor.changeProfileImage(profileImageUrl);
+
+    await this.instructorRepository.save([instructor]);
+    await this.fileStorage.remove(previousUrl);
+
+    return { profileImageUrl };
+  }
+
+  async removePhoto({ id, staff }: { id?: number; staff?: Staff }) {
+    const instructor = staff ? await this.getMyInstructor(staff) : await this.getInstructor(id);
+    const previousUrl = instructor.profileImageUrl;
+
+    instructor.changeProfileImage(null);
+
+    await this.instructorRepository.save([instructor]);
+    await this.fileStorage.remove(previousUrl);
+  }
+
+  private validatePhoto(file?: UploadedImageFile) {
+    if (!file?.buffer?.length) {
+      throw new InstructorPhotoRequiredException();
+    }
+
+    if (file.size > IMAGE_MAX_BYTES) {
+      throw new InstructorPhotoTooLargeException({ size: file.size });
+    }
+
+    const extension = detectImageExtension(file.buffer);
+
+    if (!extension) {
+      throw new InstructorPhotoInvalidTypeException();
+    }
+
+    return extension;
   }
 
   private async assertCanChangePublic(instructor: Instructor, isPublic: boolean) {

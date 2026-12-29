@@ -33,3 +33,36 @@ export class MyInstructorProfileNotFoundException extends DddException {
     });
   }
 }
+
+export class InstructorPhotoRequiredException extends DddException {
+  constructor() {
+    super({
+      statusCode: HttpStatus.BAD_REQUEST,
+      errorCode: 'PHOTO_REQUIRED',
+      clientMessage: '올릴 사진을 선택하세요.',
+      serverMessage: '업로드 파일(file)이 없습니다.',
+    });
+  }
+}
+
+export class InstructorPhotoInvalidTypeException extends DddException {
+  constructor() {
+    super({
+      statusCode: HttpStatus.BAD_REQUEST,
+      errorCode: 'PHOTO_INVALID_TYPE',
+      clientMessage: '이미지 파일(JPG·PNG·WEBP)만 올릴 수 있습니다.',
+      serverMessage: 'jpg·png·webp가 아닌 파일입니다.',
+    });
+  }
+}
+
+export class InstructorPhotoTooLargeException extends DddException {
+  constructor({ size }: { size?: number } = {}) {
+    super({
+      statusCode: HttpStatus.BAD_REQUEST,
+      errorCode: 'PHOTO_TOO_LARGE',
+      clientMessage: '5MB 이하의 사진을 올려 주세요.',
+      serverMessage: `사진 용량이 5MB를 넘습니다. size: ${size ?? 'unknown'}`,
+    });
+  }
+}
