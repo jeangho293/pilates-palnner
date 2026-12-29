@@ -8,9 +8,6 @@ loadTestEnv();
 
 import { AppModule } from '../../src/app.module';
 import { requesterValidatorPipe } from '../../src/libs/pipes';
-import { Staff } from '../../src/modules/staff/domain/staff.entity';
-import { Instructor } from '../../src/modules/instructor/domain/instructor.entity';
-import { Customer } from '../../src/modules/customer/domain/customer.entity';
 import { seedDemo } from '../../src/databases/seeds/seed-demo';
 
 export interface TestContext {
@@ -41,8 +38,8 @@ export async function createTestApp(): Promise<TestContext> {
 export async function resetData(dataSource: DataSource) {
   await dataSource.transaction(async (manager) => {
     await manager.query('SET FOREIGN_KEY_CHECKS = 0');
-    for (const entity of [Instructor, Staff, Customer]) {
-      await manager.clear(entity);
+    for (const { tableName } of dataSource.entityMetadatas) {
+      await manager.query(`TRUNCATE TABLE \`${tableName}\``);
     }
     await manager.query('SET FOREIGN_KEY_CHECKS = 1');
   });

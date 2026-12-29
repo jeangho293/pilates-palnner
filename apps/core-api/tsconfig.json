@@ -30,5 +30,5 @@
       "@middlewares": ["./src/middlewares"]
     }
   },
-  "exclude": ["node_modules", "dist", "dist-cli"]
+  "exclude": ["node_modules", "dist", "dist-cli", "test"]
 }
