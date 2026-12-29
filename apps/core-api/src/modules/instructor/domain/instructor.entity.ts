@@ -77,6 +77,13 @@ export class Instructor extends DddBaseAggregate {
     this.introduction = args.introduction;
   }
 
+  /**
+   * 고객 웹에 보여 주기엔 아직 비어 있는 프로필 (소개글이나 전문 분야가 없음).
+   */
+  needsWriting() {
+    return !this.introduction?.trim() || !this.specialties?.length;
+  }
+
   changeProfileImage(profileImageUrl: string | null) {
     this.profileImageUrl = profileImageUrl;
   }
