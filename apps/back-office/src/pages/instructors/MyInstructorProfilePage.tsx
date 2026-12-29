@@ -17,9 +17,9 @@ export function MyInstructorProfilePage() {
 
   const save = useMutation({
     mutationFn: instructorApi.updateMine,
-    onSuccess: (inst) => {
+    onSuccess: () => {
       message.success('내 강사 프로필을 저장했습니다. 고객 웹 강사 소개에 반영됩니다.')
-      queryClient.setQueryData(QUERY_KEY, inst)
+      void queryClient.invalidateQueries({ queryKey: QUERY_KEY })
       void queryClient.invalidateQueries({ queryKey: ['home'] })
     },
   })

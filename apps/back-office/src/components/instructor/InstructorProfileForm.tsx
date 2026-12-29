@@ -21,6 +21,10 @@ interface Props {
   onSaved?: () => void
   /** 폼 위쪽 안내 영역 (예: 공개 여부는 관리자가 정합니다) */
   notice?: ReactNode
+  /** 사진 업로드 (즉시 저장). 저장된 사진 주소를 돌려준다 */
+  onPhotoUpload?: (file: File) => Promise<string>
+  /** 사진 삭제 (즉시 저장) */
+  onPhotoRemove?: () => Promise<void>
 }
 
 /**
@@ -36,6 +40,8 @@ export function InstructorProfileForm({
   onSubmit,
   onSaved,
   notice,
+  onPhotoUpload,
+  onPhotoRemove,
 }: Props) {
   const [form] = Form.useForm<InstructorProfileInput>()
   const navigate = useNavigate()
@@ -87,7 +93,7 @@ export function InstructorProfileForm({
             scrollToFirstError
           >
             <Form.Item label="사진" name="profileImageUrl">
-              <PhotoInput name={preview.displayName} />
+              <PhotoInput name={preview.displayName} onUpload={onPhotoUpload} onRemove={onPhotoRemove} />
             </Form.Item>
             <Form.Item
               label="표시 이름"

@@ -1,75 +1,82 @@
 import { DeleteOutlined, UploadOutlined } from '@ant-design/icons'
-import { App, Button, Flex, Typography, Upload } from 'antd'
+import { App, Button, Flex, Tooltip, Typography, Upload } from 'antd'
+import { useState } from 'react'
 import { InstructorAvatar } from '../InstructorAvatar'
 
 const MAX_BYTES = 5 * 1024 * 1024
-const MAX_EDGE = 480
-
-/** 이미지를 최대 480px로 줄여 data URL로 만든다 (mock 저장소 용량 보호) */
-function toResizedDataUrl(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onerror = () => reject(new Error('사진을 읽지 못했습니다.'))
-    reader.onload = () => {
-      const img = new Image()
-      img.onerror = () => reject(new Error('이미지 파일이 아닙니다.'))
-      img.onload = () => {
-        const scale = Math.min(1, MAX_EDGE / Math.max(img.width, img.height))
-        const canvas = document.createElement('canvas')
-        canvas.width = Math.round(img.width * scale)
-        canvas.height = Math.round(img.height * scale)
-        canvas.getContext('2d')?.drawImage(img, 0, 0, canvas.width, canvas.height)
-        resolve(canvas.toDataURL('image/jpeg', 0.85))
-      }
-      img.src = String(reader.result)
-    }
-    reader.readAsDataURL(file)
-  })
-}
+const ACCEPT = ['image/png', 'image/jpeg', 'image/webp']
 
 interface Props {
   value?: string | null
   onChange?: (v: string | null) => void
   name?: string
+  /** 사진을 올리고 저장된 주소를 돌려준다. 없으면 사진 변경을 '준비 중'으로 막는다 */
+  onUpload?: (file: File) => Promise<string>
+  /** 사진을 지운다 */
+  onRemove?: () => Promise<void>
 }
 
 /**
  * 강사 사진 업로드·삭제 (Form.Item 제어 컴포넌트).
- * 지금은 mock이라 로컬 파일을 data URL로 저장한다. 실제 API가 생기면 업로드 후 받은 URL을 넣으면 된다.
+ * 사진은 올리거나 지우는 즉시 저장된다 — 폼의 저장 버튼과 별개다.
  */
-export function PhotoInput({ value, onChange, name = '' }: Props) {
+export function PhotoInput({ value, onChange, name = '', onUpload, onRemove }: Props) {
   const { message } = App.useApp()
+  const [busy, setBusy] = useState(false)
+  const ready = Boolean(onUpload && onRemove)
+
+  const run = async (task: () => Promise<string | null>, done: string) => {
+    setBusy(true)
+    try {
+      onChange?.(await task())
+      message.success(done)
+    } catch (e) {
+      message.error((e as Error).message)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  const buttons = (
+    <Flex gap={8}>
+      <Upload
+        accept={ACCEPT.join(',')}
+        showUploadList={false}
+        disabled={!ready || busy}
+        beforeUpload={(file) => {
+          if (!ACCEPT.includes(file.type)) {
+            message.error('이미지 파일(JPG·PNG·WEBP)만 올릴 수 있습니다.')
+            return Upload.LIST_IGNORE
+          }
+          if (file.size > MAX_BYTES) {
+            message.error('5MB 이하의 사진을 올려 주세요.')
+            return Upload.LIST_IGNORE
+          }
+          void run(() => onUpload!(file), '사진을 저장했습니다.')
+          return false
+        }}
+      >
+        <Button icon={<UploadOutlined />} loading={busy} disabled={!ready}>
+          사진 올리기
+        </Button>
+      </Upload>
+      <Button
+        icon={<DeleteOutlined />}
+        disabled={!ready || busy || !value}
+        onClick={() => void run(async () => (await onRemove!(), null), '사진을 지웠습니다.')}
+      >
+        삭제
+      </Button>
+    </Flex>
+  )
+
   return (
     <Flex align="center" gap={12} wrap>
       <InstructorAvatar name={name} profileImageUrl={value ?? null} size={80} />
       <Flex vertical gap={4}>
-        <Flex gap={8}>
-          <Upload
-            accept="image/png,image/jpeg,image/webp"
-            showUploadList={false}
-            beforeUpload={(file) => {
-              if (!file.type.startsWith('image/')) {
-                message.error('이미지 파일(JPG·PNG·WEBP)만 올릴 수 있습니다.')
-                return Upload.LIST_IGNORE
-              }
-              if (file.size > MAX_BYTES) {
-                message.error('5MB 이하의 사진을 올려 주세요.')
-                return Upload.LIST_IGNORE
-              }
-              toResizedDataUrl(file)
-                .then((url) => onChange?.(url))
-                .catch((e: Error) => message.error(e.message))
-              return false
-            }}
-          >
-            <Button icon={<UploadOutlined />}>사진 올리기</Button>
-          </Upload>
-          <Button icon={<DeleteOutlined />} disabled={!value} onClick={() => onChange?.(null)}>
-            삭제
-          </Button>
-        </Flex>
+        {ready ? buttons : <Tooltip title="준비 중인 기능입니다">{buttons}</Tooltip>}
         <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-          JPG·PNG·WEBP, 5MB 이하. 정사각형 사진을 권장합니다.
+          JPG·PNG·WEBP, 5MB 이하. 정사각형 사진을 권장합니다. 올리거나 지우면 바로 저장됩니다.
         </Typography.Text>
       </Flex>
     </Flex>

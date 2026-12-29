@@ -8,16 +8,13 @@ import type {
   AdminHomeSummary,
   CustomerDetail,
   CustomerListItem,
-  Instructor,
   InstructorHomeSummary,
-  InstructorProfileInput,
   Page,
   Role,
   SortOrder,
 } from '../api/types'
 import { mockConfig } from './config'
 import {
-  commit,
   getDb,
   resetDb,
   type CustomerRecord,
@@ -44,7 +41,6 @@ interface Ctx {
 type Handler = (ctx: Ctx) => unknown
 
 // ── 유틸 ────────────────────────────────────────────────
-const nowIso = () => new Date().toISOString()
 const delay = () =>
   new Promise((r) =>
     setTimeout(r, mockConfig.delayMinMs + Math.random() * (mockConfig.delayMaxMs - mockConfig.delayMinMs)),
@@ -53,14 +49,6 @@ const clone = <T>(v: T): T => structuredClone(v)
 
 function notFound(what = '대상'): never {
   throw new ApiError(404, 'NOT_FOUND', `${what}을(를) 찾을 수 없습니다.`)
-}
-
-function invalid(message: string, field?: string): never {
-  throw new ApiError(400, 'VALIDATION_FAILED', message, field ? { field } : undefined)
-}
-
-function str(v: unknown): string {
-  return typeof v === 'string' ? v.trim() : ''
 }
 
 function digits(v: string | null): string {
@@ -138,16 +126,6 @@ function instructorOf(staffId: number): InstructorRecord | undefined {
   return getDb().instructors.find((i) => i.staffId === staffId)
 }
 
-function toInstructor(i: InstructorRecord): Instructor {
-  const s = getDb().staff.find((x) => x.id === i.staffId)
-  return {
-    ...clone(i),
-    staff: s
-      ? { id: s.id, name: s.name, email: s.email, status: s.status }
-      : { id: i.staffId, name: '-', email: '-', status: 'exited' },
-  }
-}
-
 function toCustomerItem(c: CustomerRecord): CustomerListItem {
   return {
     id: c.id,
@@ -156,39 +134,6 @@ function toCustomerItem(c: CustomerRecord): CustomerListItem {
     privacyAgreedOn: c.privacyAgreedOn,
     createdAt: c.createdAt,
   }
-}
-
-function findInstructor(id: string): InstructorRecord {
-  return getDb().instructors.find((i) => i.id === Number(id)) ?? notFound('강사 프로필')
-}
-
-function applyProfile(rec: InstructorRecord, body: Record<string, unknown>, allowVisibility: boolean) {
-  const displayName = str(body.displayName)
-  if (!displayName) invalid('표시 이름을 입력하세요.', 'displayName')
-  const input = body as Partial<InstructorProfileInput>
-  rec.displayName = displayName
-  rec.profileImageUrl = typeof input.profileImageUrl === 'string' && input.profileImageUrl ? input.profileImageUrl : null
-  rec.career = str(input.career)
-  rec.introduction = str(input.introduction)
-  rec.specialties = Array.isArray(input.specialties)
-    ? [...new Set(input.specialties.map((x) => String(x).trim()).filter(Boolean))].slice(0, 10)
-    : []
-  if (allowVisibility && typeof input.isPublic === 'boolean') {
-    setVisibility(rec, input.isPublic)
-  }
-  rec.updatedAt = nowIso()
-}
-
-function setVisibility(rec: InstructorRecord, isPublic: boolean) {
-  const staff = getDb().staff.find((s) => s.id === rec.staffId)
-  if (isPublic && (!staff || staff.status === 'exited')) {
-    throw new ApiError(
-      409,
-      'INSTRUCTOR_STAFF_EXITED',
-      '퇴사한 직원의 프로필은 공개할 수 없습니다. 직원을 먼저 복귀 처리하세요.',
-    )
-  }
-  rec.isPublic = isPublic
 }
 
 /** 강사 프로필 작성 필요 여부 (소개글·전문 분야가 비어 있음) */
@@ -257,36 +202,11 @@ const routes: Record<string, Handler> = {
 
   // 강사 프로필 (관리자)
   // GET /instructors(목록)는 core-api 연동 완료 (GET /admins/instructors/search) — mock 없음
-  'GET /instructors/:id': (ctx) => {
-    authenticate(ctx, ['admin'])
-    return toInstructor(findInstructor(ctx.params.id))
-  },
-  'PUT /instructors/:id': (ctx) => {
-    authenticate(ctx, ['admin'])
-    const rec = findInstructor(ctx.params.id)
-    const draft = clone(rec)
-    applyProfile(draft, ctx.body, true)
-    Object.assign(rec, draft)
-    commit()
-    return toInstructor(rec)
-  },
+  // GET·PUT /instructors/:id(상세·수정)는 core-api 연동 완료 (GET·PUT /admins/instructors/:id) — mock 없음
   // PUT /instructors/:id/visibility(공개 여부)는 core-api 연동 완료 (PUT /admins/instructors/:id/public) — mock 없음
 
   // 내 강사 프로필 (강사)
-  'GET /me/instructor-profile': (ctx) => {
-    const { staff } = authenticate(ctx, ['instructor'])
-    return toInstructor(instructorOf(staff.id) ?? notFound('강사 프로필'))
-  },
-  'PUT /me/instructor-profile': (ctx) => {
-    const { staff } = authenticate(ctx, ['instructor'])
-    const rec = instructorOf(staff.id) ?? notFound('강사 프로필')
-    const draft = clone(rec)
-    // 강사는 공개 여부를 바꿀 수 없다 — 보내도 무시
-    applyProfile(draft, ctx.body, false)
-    Object.assign(rec, draft)
-    commit()
-    return toInstructor(rec)
-  },
+  // GET·PUT /me/instructor-profile는 core-api 연동 완료 (GET·PUT /admins/instructors/me) — mock 없음
 
   // 고객 (관리자, 조회 전용)
   'GET /customers': (ctx) => {
