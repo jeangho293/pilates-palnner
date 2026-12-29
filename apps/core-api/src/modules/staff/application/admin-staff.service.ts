@@ -3,7 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { StaffRepository } from '../infrastructure/staff.repository';
 import { PaginationOptions } from '@libs/utils';
 import { Staff, StaffRole, StaffStatus } from '../domain/staff.entity';
-import { AdminStaffResponseDto, StaffCreateDto } from '../presentation/dto';
+import { AdminStaffDetailResponseDto, AdminStaffResponseDto, StaffCreateDto } from '../presentation/dto';
 import {
   CannotExitSelfException,
   InvalidCurrentPasswordException,
@@ -64,7 +64,10 @@ export class AdminStaffService extends DddService {
       throw new StaffNotFoundException({ id });
     }
 
-    return staff.toInstance(AdminStaffResponseDto);
+    const [instructor] =
+      staff.role === StaffRole.INSTRUCTOR ? await this.instructorRepository.find({ staffId: staff.id }) : [];
+
+    return staff.toInstance(AdminStaffDetailResponseDto, { instructor: instructor ?? null });
   }
 
   async changeName({ staff, id, name }: { staff?: Staff; id: number; name: string }) {
@@ -133,5 +136,34 @@ export class AdminStaffService extends DddService {
         await this.instructorRepository.save([instructor]);
       }
     }
+  }
+
+  async reinstate({ id }: { id: number }) {
+    const staff = await this.getStaff(id);
+
+    staff.reinstate();
+
+    await this.staffRepository.save([staff]);
+  }
+
+  /**
+   * 관리자가 직원의 비밀번호를 새로 정한다. 현재 비밀번호는 묻지 않는다.
+   */
+  async resetPassword({ id, password }: { id: number; password: string }) {
+    const staff = await this.getStaff(id);
+
+    staff.changePassword(password);
+
+    await this.staffRepository.save([staff]);
+  }
+
+  private async getStaff(id: number) {
+    const [staff] = await this.staffRepository.find({ ids: [id] });
+
+    if (!staff) {
+      throw new StaffNotFoundException({ id });
+    }
+
+    return staff;
   }
 }

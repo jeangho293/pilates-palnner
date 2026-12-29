@@ -1,6 +1,12 @@
 import { Body, Controller, Get, Param, ParseIntPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { AdminStaffService } from '../application/admin-staff.service';
-import { AdminStaffQueryDto, StaffChangeNameDto, StaffChangePasswordDto, StaffCreateDto } from './dto';
+import {
+  AdminStaffQueryDto,
+  StaffChangeNameDto,
+  StaffChangePasswordDto,
+  StaffCreateDto,
+  StaffResetPasswordDto,
+} from './dto';
 import { Context, ContextKey } from '@libs/context';
 import { AuthGuard } from '@libs/guards';
 import { Roles } from '@libs/decorators';
@@ -109,6 +115,30 @@ export class AdminStaffController {
 
     // 3. Get result
     await this.adminStaffService.exit({ staff, id });
+
+    // 4. Send response
+    return { data: {} };
+  }
+
+  @Put(':id/reinstate')
+  async reinstate(@Param('id', ParseIntPipe) id: number) {
+    // 1. Destructure body, params, query
+    // 2. Get context
+    // 3. Get result
+    await this.adminStaffService.reinstate({ id });
+
+    // 4. Send response
+    return { data: {} };
+  }
+
+  @Put(':id/password')
+  async resetPassword(@Param('id', ParseIntPipe) id: number, @Body() body: StaffResetPasswordDto) {
+    // 1. Destructure body, params, query
+    const { password } = body;
+
+    // 2. Get context
+    // 3. Get result
+    await this.adminStaffService.resetPassword({ id, password });
 
     // 4. Send response
     return { data: {} };

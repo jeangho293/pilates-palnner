@@ -4,7 +4,7 @@ import type { CalendarDate } from '@libs/types';
 import { stripUndefined } from '@libs/utils';
 import { compareSync, hashSync } from 'bcrypt';
 import { today } from '@libs/date';
-import { StaffAlreadyExitedException } from './exception';
+import { StaffAlreadyExitedException, StaffNotExitedException } from './exception';
 
 export enum StaffRole {
   ADMIN = 'admin',
@@ -109,5 +109,17 @@ export class Staff extends DddBaseAggregate {
 
     this.status = StaffStatus.EXITED;
     this.exitedOn = today('YYYY-MM-DD HH:mm:ss');
+  }
+
+  /**
+   * 퇴사 → 활성. 연결된 강사 프로필 공개는 관리자가 따로 켠다.
+   */
+  reinstate() {
+    if (!this.isExited()) {
+      throw new StaffNotExitedException({ id: this.id });
+    }
+
+    this.status = StaffStatus.ACTIVE;
+    this.exitedOn = null;
   }
 }

@@ -99,3 +99,14 @@ export class StaffAlreadyExitedException extends DddException {
     });
   }
 }
+
+export class StaffNotExitedException extends DddException {
+  constructor({ id }: { id: number }) {
+    super({
+      statusCode: HttpStatus.BAD_REQUEST,
+      errorCode: 'STAFF_NOT_EXITED',
+      clientMessage: '퇴사 처리된 직원만 복귀 처리할 수 있습니다.',
+      serverMessage: `퇴사 처리된 직원만 복귀 처리할 수 있습니다. staffId: ${id}`,
+    });
+  }
+}
