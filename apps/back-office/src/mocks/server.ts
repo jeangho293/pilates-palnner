@@ -14,9 +14,8 @@ import type {
   Page,
   Role,
   SortOrder,
-  Staff,
 } from '../api/types'
-import { hashPassword, mockConfig } from './config'
+import { mockConfig } from './config'
 import {
   commit,
   getDb,
@@ -139,13 +138,6 @@ function instructorOf(staffId: number): InstructorRecord | undefined {
   return getDb().instructors.find((i) => i.staffId === staffId)
 }
 
-function toStaff(s: StaffRecord): Staff {
-  // password(해시)는 응답에서 절대 내보내지 않는다
-  const { password: _omit, ...rest } = s
-  void _omit
-  return clone(rest)
-}
-
 function toInstructor(i: InstructorRecord): Instructor {
   const s = getDb().staff.find((x) => x.id === i.staffId)
   return {
@@ -166,16 +158,8 @@ function toCustomerItem(c: CustomerRecord): CustomerListItem {
   }
 }
 
-function findStaff(id: string): StaffRecord {
-  return getDb().staff.find((s) => s.id === Number(id)) ?? notFound('직원')
-}
-
 function findInstructor(id: string): InstructorRecord {
   return getDb().instructors.find((i) => i.id === Number(id)) ?? notFound('강사 프로필')
-}
-
-function validatePassword(pw: string, field = 'password') {
-  if (pw.length < 8) invalid('비밀번호는 8자 이상이어야 합니다.', field)
 }
 
 function applyProfile(rec: InstructorRecord, body: Record<string, unknown>, allowVisibility: boolean) {
@@ -267,27 +251,9 @@ const routes: Record<string, Handler> = {
   // GET /staff(목록)·GET /staff/:id(상세)는 core-api 연동 완료 — mock 없음 (api/staffApi.ts)
   // POST /staff(직원 추가)는 core-api 연동 완료 (POST /admins/staffs) — mock 없음
   // PUT /staff/:id(이름 수정)는 core-api 연동 완료 (PUT /admins/staffs/:id/name) — mock 없음
-  'POST /staff/:id/password': (ctx) => {
-    authenticate(ctx, ['admin'])
-    const s = findStaff(ctx.params.id)
-    const password = typeof ctx.body.password === 'string' ? ctx.body.password : ''
-    validatePassword(password)
-    s.password = hashPassword(password, s.email)
-    s.updatedAt = nowIso()
-    commit()
-    return undefined
-  },
+  // POST /staff/:id/password(비밀번호 재설정)는 core-api 연동 완료 (PUT /admins/staffs/:id/password) — mock 없음
   // POST /staff/:id/exit(퇴사)는 core-api 연동 완료 (PUT /admins/staffs/:id/exit) — mock 없음
-  'POST /staff/:id/reinstate': (ctx) => {
-    authenticate(ctx, ['admin'])
-    const s = findStaff(ctx.params.id)
-    if (s.status !== 'exited') invalid('퇴사 처리된 직원만 복귀 처리할 수 있습니다.')
-    // 강사 프로필 공개는 따로 켜야 한다
-    s.status = 'active'
-    s.updatedAt = nowIso()
-    commit()
-    return toStaff(s)
-  },
+  // POST /staff/:id/reinstate(복귀)는 core-api 연동 완료 (PUT /admins/staffs/:id/reinstate) — mock 없음
 
   // 강사 프로필 (관리자)
   // GET /instructors(목록)는 core-api 연동 완료 (GET /admins/instructors/search) — mock 없음

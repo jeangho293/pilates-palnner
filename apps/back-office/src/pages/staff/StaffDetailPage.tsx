@@ -1,6 +1,6 @@
 import { EditOutlined, KeyOutlined, LogoutOutlined, UndoOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Card, Descriptions, Flex, Form, Input, Modal, Tag, Tooltip, Typography } from 'antd'
+import { Alert, App, Button, Card, Descriptions, Flex, Form, Input, Modal, Tag, Typography } from 'antd'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { staffApi } from '../../api/staffApi'
@@ -41,10 +41,10 @@ export function StaffDetailPage() {
     void queryClient.invalidateQueries({ queryKey: ['home'] })
   }
 
-  const exitStaff = useMutation({
-    mutationFn: () => staffApi.exit(id),
-    onSuccess: () => {
-      message.success('퇴사 처리했습니다.')
+  const changeStatus = useMutation({
+    mutationFn: (action: 'exit' | 'reinstate') => (action === 'exit' ? staffApi.exit(id) : staffApi.reinstate(id)),
+    onSuccess: (_, action) => {
+      message.success(action === 'exit' ? '퇴사 처리했습니다.' : '복귀 처리했습니다.')
       // 응답 본문이 없어 상태·강사 프로필 공개 여부는 다시 불러와 반영한다
       refresh()
     },
@@ -82,7 +82,19 @@ export function StaffDetailPage() {
       okText: '퇴사 처리',
       okButtonProps: { danger: true },
       cancelText: '취소',
-      onOk: () => exitStaff.mutateAsync(),
+      onOk: () => changeStatus.mutateAsync('exit'),
+    })
+  }
+
+  const confirmReinstate = () => {
+    modal.confirm({
+      title: `${staff.name} 님을 복귀 처리할까요?`,
+      content: staff.instructor
+        ? '활성 상태로 돌아가 다시 로그인할 수 있습니다. 강사 프로필 공개는 강사 프로필 화면에서 따로 켜야 합니다.'
+        : '활성 상태로 돌아가 다시 로그인할 수 있습니다.',
+      okText: '복귀 처리',
+      cancelText: '취소',
+      onOk: () => changeStatus.mutateAsync('reinstate'),
     })
   }
 
@@ -111,12 +123,9 @@ export function StaffDetailPage() {
             {/* 관리자 자기 자신은 퇴사 처리할 수 없다 */}
             {!isSelf &&
               (exited ? (
-                // core-api 복귀 API가 생기기 전까지 막아 둔다 (mock으로 바꾸면 실제 데이터와 어긋난다)
-                <Tooltip title="준비 중인 기능입니다">
-                  <Button icon={<UndoOutlined />} disabled>
-                    복귀 처리
-                  </Button>
-                </Tooltip>
+                <Button icon={<UndoOutlined />} onClick={confirmReinstate}>
+                  복귀 처리
+                </Button>
               ) : (
                 <Button danger icon={<LogoutOutlined />} onClick={confirmExit}>
                   퇴사 처리
@@ -158,7 +167,7 @@ export function StaffDetailPage() {
           />
         </Card>
 
-        {/* 강사 역할인데 연결된 강사 프로필이 없으면 = core-api 강사 프로필 작업 전 */}
+        {/* 강사 역할인데 연결된 강사 프로필이 없으면 (강사 프로필 자동 생성 이전에 만든 계정) */}
         {staff.role === 'instructor' && !staff.instructor && (
           <Card>
             <Flex align="center" gap={16} wrap>
@@ -290,7 +299,7 @@ function ResetPasswordModal({
         content: (
           <>
             <p style={{ marginBottom: 8 }}>
-              {staff.name} 님에게 새 비밀번호를 직접 전달하세요. 로그인된 기기는 로그아웃됩니다.
+              {staff.name} 님에게 새 비밀번호를 직접 전달하세요. 다음 로그인부터 새 비밀번호를 씁니다.
             </p>
             <Typography.Text code copyable>
               {password}
