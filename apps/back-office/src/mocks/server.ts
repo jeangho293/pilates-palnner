@@ -6,18 +6,13 @@
 import { ApiError } from '../api/errors'
 import type {
   AdminHomeSummary,
-  CustomerDetail,
-  CustomerListItem,
   InstructorHomeSummary,
-  Page,
   Role,
-  SortOrder,
 } from '../api/types'
 import { mockConfig } from './config'
 import {
   getDb,
   resetDb,
-  type CustomerRecord,
   type InstructorRecord,
   type StaffRecord,
 } from './db'
@@ -62,31 +57,6 @@ export function maskPhone(phone: string | null): string | null {
   return `${d.slice(0, 3)}-****-${d.slice(-4)}`
 }
 
-function paginate<T>(rows: T[], query: Ctx['query']): Page<T> {
-  const page = Math.max(1, Number(query.page) || 1)
-  const pageSize = Math.min(100, Math.max(1, Number(query.pageSize) || 10))
-  return {
-    items: rows.slice((page - 1) * pageSize, page * pageSize),
-    total: rows.length,
-    page,
-    pageSize,
-  }
-}
-
-function sortBy<T>(rows: T[], get: (r: T) => string | number | boolean | null, order: SortOrder) {
-  const dir = order === 'desc' ? -1 : 1
-  return [...rows].sort((a, b) => {
-    const va = get(a)
-    const vb = get(b)
-    // 값 없음(null)은 방향과 관계없이 항상 뒤로
-    if (va === null && vb === null) return 0
-    if (va === null) return 1
-    if (vb === null) return -1
-    if (typeof va === 'string' && typeof vb === 'string') return dir * va.localeCompare(vb, 'ko')
-    return dir * (Number(va) - Number(vb))
-  })
-}
-
 // ── 인증 ────────────────────────────────────────────────
 /**
  * core-api가 발급한 accessToken(JWT)에서 staffId·만료 시각을 읽는다.
@@ -124,16 +94,6 @@ function authenticate(ctx: Ctx, roles?: Role[]): { staff: StaffRecord } {
 
 function instructorOf(staffId: number): InstructorRecord | undefined {
   return getDb().instructors.find((i) => i.staffId === staffId)
-}
-
-function toCustomerItem(c: CustomerRecord): CustomerListItem {
-  return {
-    id: c.id,
-    name: c.name,
-    phoneNumberMasked: maskPhone(c.phoneNumber),
-    privacyAgreedOn: c.privacyAgreedOn,
-    createdAt: c.createdAt,
-  }
 }
 
 /** 강사 프로필 작성 필요 여부 (소개글·전문 분야가 비어 있음) */
@@ -209,41 +169,7 @@ const routes: Record<string, Handler> = {
   // GET·PUT /me/instructor-profile는 core-api 연동 완료 (GET·PUT /admins/instructors/me) — mock 없음
 
   // 고객 (관리자, 조회 전용)
-  'GET /customers': (ctx) => {
-    authenticate(ctx, ['admin'])
-    const { q, joined, sortField = 'createdAt', sortOrder = 'desc' } = ctx.query
-    let rows = getDb().customers
-    const keyword = (q ?? '').trim()
-    if (keyword) {
-      const qDigits = keyword.replace(/[\s-]/g, '')
-      rows = /^\d+$/.test(qDigits)
-        ? // 숫자만 입력하면 휴대폰 번호 뒷자리로 찾는다
-          rows.filter((c) => digits(c.phoneNumber).endsWith(qDigits))
-        : rows.filter((c) => c.name.includes(keyword))
-    }
-    if (joined === 'thisWeek') {
-      const weekStart = startOfThisWeek().getTime()
-      rows = rows.filter((c) => new Date(c.createdAt).getTime() >= weekStart)
-    }
-    const getters: Record<string, (c: CustomerRecord) => string | null> = {
-      name: (c) => c.name,
-      createdAt: (c) => c.createdAt,
-      privacyAgreedOn: (c) => c.privacyAgreedOn,
-    }
-    rows = sortBy(rows, getters[sortField] ?? getters.createdAt, sortOrder as SortOrder)
-    return paginate(rows.map(toCustomerItem), ctx.query)
-  },
-  'GET /customers/:id': (ctx) => {
-    authenticate(ctx, ['admin'])
-    const c = getDb().customers.find((x) => x.id === Number(ctx.params.id)) ?? notFound('고객')
-    const detail: CustomerDetail = { ...toCustomerItem(c), kakaoLinked: Boolean(c.kakaoId), updatedAt: c.updatedAt }
-    return detail
-  },
-  'GET /customers/:id/phone': (ctx) => {
-    authenticate(ctx, ['admin'])
-    const c = getDb().customers.find((x) => x.id === Number(ctx.params.id)) ?? notFound('고객')
-    return { phoneNumber: c.phoneNumber }
-  },
+  // GET /customers·/customers/:id·/customers/:id/phone는 core-api 연동 완료 (GET /admins/customers/...) — mock 없음
 }
 
 const compiled = Object.entries(routes).map(([key, handler]) => {
