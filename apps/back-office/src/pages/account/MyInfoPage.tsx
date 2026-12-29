@@ -38,7 +38,7 @@ export function MyInfoPage() {
       pwForm.resetFields()
       modal.success({
         title: '비밀번호를 바꿨습니다',
-        content: '다른 기기의 로그인은 만료됩니다. 다음 로그인부터 새 비밀번호를 쓰세요.',
+        content: '다음 로그인부터 새 비밀번호를 쓰세요.',
         okText: '확인',
       })
     },
@@ -47,8 +47,8 @@ export function MyInfoPage() {
         pwForm.setFields([{ name: 'currentPassword', errors: ['현재 비밀번호가 올바르지 않습니다'] }])
         return
       }
-      if (isApiError(error) && error.details?.field === 'newPassword') {
-        pwForm.setFields([{ name: 'newPassword', errors: [error.message] }])
+      if (isApiError(error) && error.details?.serverCode === 'NOT_MATCHED_NEW_PASSWORD') {
+        pwForm.setFields([{ name: 'confirmPassword', errors: ['새 비밀번호가 서로 다릅니다'] }])
         return
       }
       message.error(error.message)
@@ -107,7 +107,11 @@ export function MyInfoPage() {
               form={pwForm}
               layout="vertical"
               onFinish={(v) =>
-                changePassword.mutate({ currentPassword: v.currentPassword, newPassword: v.newPassword })
+                changePassword.mutate({
+                  currentPassword: v.currentPassword,
+                  newPassword: v.newPassword,
+                  confirmNewPassword: v.confirmPassword,
+                })
               }
               disabled={changePassword.isPending}
             >

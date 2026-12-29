@@ -216,21 +216,7 @@ function needsWriting(i: InstructorRecord) {
 const routes: Record<string, Handler> = {
   // 내 정보
   // PUT /me(이름 변경)는 core-api 연동 완료 (PUT /admins/staffs/me/name) — mock 없음
-  'POST /me/password': (ctx) => {
-    const { staff } = authenticate(ctx)
-    const current = typeof ctx.body.currentPassword === 'string' ? ctx.body.currentPassword : ''
-    const next = typeof ctx.body.newPassword === 'string' ? ctx.body.newPassword : ''
-    if (staff.password !== hashPassword(current, staff.email)) {
-      throw new ApiError(400, 'INVALID_CURRENT_PASSWORD', '현재 비밀번호가 올바르지 않습니다.', {
-        field: 'currentPassword',
-      })
-    }
-    validatePassword(next, 'newPassword')
-    staff.password = hashPassword(next, staff.email)
-    staff.updatedAt = nowIso()
-    commit()
-    return undefined
-  },
+  // POST /me/password(비밀번호 변경)는 core-api 연동 완료 (PUT /admins/staffs/me/password) — mock 없음
 
   // 홈
   'GET /home/summary': (ctx) => {

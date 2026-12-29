@@ -44,6 +44,13 @@ export const accountApi = {
       mock: false,
     })
   },
-  changePassword: (body: { currentPassword: string; newPassword: string }) =>
-    request<void>({ method: 'POST', url: '/me/password', body }),
+  /** 관리자·강사 공통. 현재 비밀번호가 틀리면 400 INVALID_CURRENT_PASSWORD */
+  changePassword: async (body: { currentPassword: string; newPassword: string; confirmNewPassword: string }) => {
+    await request<{ data: Record<string, never> }>({
+      method: 'PUT',
+      url: '/admins/staffs/me/password',
+      body,
+      mock: false,
+    })
+  },
 }
