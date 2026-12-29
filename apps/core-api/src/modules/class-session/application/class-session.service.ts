@@ -140,6 +140,24 @@ export class ClassSessionService extends DddService {
     await this.classSessionRepository.save([session]);
   }
 
+  /** 다른 화면(상담 카드 등)에 보여 줄 수업 요약. 없으면 null */
+  async retrieveForSummary(id: number) {
+    const [session] = await this.classSessionRepository.find({ ids: [id] });
+
+    if (!session) {
+      return null;
+    }
+
+    const [instructor] = await this.instructorRepository.find({ ids: [session.instructorId] });
+
+    return {
+      id: session.id,
+      title: session.title,
+      startedOn: session.startedOn,
+      instructorName: instructor?.name ?? '-',
+    };
+  }
+
   async getSession(id: number) {
     const [session] = await this.classSessionRepository.find({ ids: [id] });
 

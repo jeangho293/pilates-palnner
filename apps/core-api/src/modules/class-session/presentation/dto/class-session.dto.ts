@@ -1,5 +1,5 @@
 import { ClassType } from '@libs/enums';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import {
   ArrayMaxSize,
   ArrayMinSize,
@@ -95,6 +95,7 @@ export class ClassSessionChangeInstructorDto {
 }
 
 export class ClassSessionCancelDto {
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
   @IsString()
   @IsNotEmpty({ message: '취소 사유를 입력하세요.' })
   @MaxLength(200)

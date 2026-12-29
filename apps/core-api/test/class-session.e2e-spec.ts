@@ -52,7 +52,9 @@ describe('시간표 (e2e)', () => {
       const res = await create(session({ repeat: { weekdays: [2, 4], weeks: 4 } })).expect(201);
 
       expect(res.body.data.count).toBe(8);
-      const rows = await ctx.dataSource.getRepository(ClassSession).findBy({ recurrenceGroupId: res.body.data.recurrenceGroupId });
+      const rows = await ctx.dataSource
+        .getRepository(ClassSession)
+        .findBy({ recurrenceGroupId: res.body.data.recurrenceGroupId });
       expect(rows.map((row) => row.startedOn).sort()).toEqual([
         '2027-03-02 19:00:00',
         '2027-03-04 19:00:00',
@@ -66,7 +68,9 @@ describe('시간표 (e2e)', () => {
     });
 
     it('같은 강사를 같은 시간에 배정하면 409와 겹친 수업 안내 (시나리오 4)', async () => {
-      const res = await create(session({ date: '2027-03-09', startTime: '19:30', endTime: '20:20', title: '매트 그룹' })).expect(409);
+      const res = await create(
+        session({ date: '2027-03-09', startTime: '19:30', endTime: '20:20', title: '매트 그룹' })
+      ).expect(409);
 
       expect(res.body.data.code).toBe('CLASS_SESSION_OVERLAP');
       expect(res.body.data.message).toContain("3/9(화) 19:00–19:50에 이미 '기구 그룹'");
@@ -86,7 +90,9 @@ describe('시간표 (e2e)', () => {
     });
 
     it('개인 수업은 정원 1로 저장된다', async () => {
-      const res = await create(session({ classType: 'private', title: '개인 수업', date: '2027-03-03', capacity: 6 })).expect(201);
+      const res = await create(
+        session({ classType: 'private', title: '개인 수업', date: '2027-03-03', capacity: 6 })
+      ).expect(201);
 
       const [row] = await ctx.dataSource.getRepository(ClassSession).findBy({ id: res.body.data.sessionIds[0] });
       expect(row.capacity).toBe(1);
@@ -105,22 +111,32 @@ describe('시간표 (e2e)', () => {
   describe('조회·변경·취소 (PLB-47)', () => {
     it('관리자는 기간의 모든 수업을, 강사는 자기 수업만 본다', async () => {
       const all = await list(admin, { from: '2027-03-01', to: '2027-03-07' }).expect(200);
-      const mine = await list(instructorToken, { from: '2027-03-01', to: '2027-03-07', instructorId: yuna }).expect(200);
+      const mine = await list(instructorToken, { from: '2027-03-01', to: '2027-03-07', instructorId: yuna }).expect(
+        200
+      );
 
-      const instructorsInAll = new Set(all.body.data.sessions.map((s: { instructor: { id: number } }) => s.instructor.id));
+      const instructorsInAll = new Set(
+        all.body.data.sessions.map((s: { instructor: { id: number } }) => s.instructor.id)
+      );
       expect(instructorsInAll).toEqual(new Set([sujin, yuna]));
-      expect(mine.body.data.sessions.every((s: { instructor: { id: number } }) => s.instructor.id === sujin)).toBe(true);
+      expect(mine.body.data.sessions.every((s: { instructor: { id: number } }) => s.instructor.id === sujin)).toBe(
+        true
+      );
     });
 
     it('강사가 다른 강사의 수업 상세를 보면 403', async () => {
       const all = await list(admin, { from: '2027-03-01', to: '2027-03-07', instructorId: yuna }).expect(200);
 
-      await ctx.http().get(`/admins/class-sessions/${all.body.data.sessions[0].id}`).set(bearer(instructorToken)).expect(403);
+      await ctx
+        .http()
+        .get(`/admins/class-sessions/${all.body.data.sessions[0].id}`)
+        .set(bearer(instructorToken))
+        .expect(403);
     });
 
     it('강사 변경은 겹침을 검사한다', async () => {
-      const yunaSession = (await list(admin, { from: '2027-03-02', to: '2027-03-02', instructorId: yuna }).expect(200)).body.data
-        .sessions[0];
+      const yunaSession = (await list(admin, { from: '2027-03-02', to: '2027-03-02', instructorId: yuna }).expect(200))
+        .body.data.sessions[0];
 
       const res = await ctx
         .http()
@@ -132,20 +148,40 @@ describe('시간표 (e2e)', () => {
     });
 
     it('취소하면 사유와 함께 취소됨이 되고, 같은 시간에 다시 배정할 수 있다', async () => {
-      const target = (await list(admin, { from: '2027-03-04', to: '2027-03-04', instructorId: sujin }).expect(200)).body.data
-        .sessions[0];
+      const target = (await list(admin, { from: '2027-03-04', to: '2027-03-04', instructorId: sujin }).expect(200)).body
+        .data.sessions[0];
 
-      await ctx.http().put(`/admins/class-sessions/${target.id}/cancel`).set(bearer(admin)).send({ reason: '' }).expect(400);
-      await ctx.http().put(`/admins/class-sessions/${target.id}/cancel`).set(bearer(admin)).send({ reason: '강사 사정' }).expect(200);
+      await ctx
+        .http()
+        .put(`/admins/class-sessions/${target.id}/cancel`)
+        .set(bearer(admin))
+        .send({ reason: '' })
+        .expect(400);
+      await ctx
+        .http()
+        .put(`/admins/class-sessions/${target.id}/cancel`)
+        .set(bearer(admin))
+        .send({ reason: '강사 사정' })
+        .expect(200);
 
       const detail = await ctx.http().get(`/admins/class-sessions/${target.id}`).set(bearer(admin)).expect(200);
       expect(detail.body.data).toMatchObject({ status: 'canceled', canceledReason: '강사 사정' });
-      await ctx.http().put(`/admins/class-sessions/${target.id}/cancel`).set(bearer(admin)).send({ reason: '다시' }).expect(400);
+      await ctx
+        .http()
+        .put(`/admins/class-sessions/${target.id}/cancel`)
+        .set(bearer(admin))
+        .send({ reason: '다시' })
+        .expect(400);
       await create(session({ date: '2027-03-04', title: '대체 수업' })).expect(201);
     });
 
     it('강사는 수업을 만들거나 취소할 수 없다', async () => {
-      await ctx.http().post('/admins/class-sessions').set(bearer(instructorToken)).send(session({ date: '2027-05-04' })).expect(403);
+      await ctx
+        .http()
+        .post('/admins/class-sessions')
+        .set(bearer(instructorToken))
+        .send(session({ date: '2027-05-04' }))
+        .expect(403);
     });
 
     it('조회 기간은 62일까지', async () => {
