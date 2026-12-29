@@ -5,6 +5,7 @@ import { PaginationOptions } from '@libs/utils';
 import { Staff, StaffRole, StaffStatus } from '../domain/staff.entity';
 import { AdminStaffResponseDto, StaffCreateDto } from '../presentation/dto';
 import {
+  CannotExitSelfException,
   InvalidCurrentPasswordException,
   NotMatchedNewPasswordException,
   StaffAlreadyExistsException,
@@ -106,5 +107,31 @@ export class AdminStaffService extends DddService {
     staff.changePassword(newPassword);
 
     await this.staffRepository.save([staff]);
+  }
+
+  @Transactional()
+  async exit({ staff, id }: { staff: Staff; id: number }) {
+    const [targetStaff] = await this.staffRepository.find({ ids: [id] });
+
+    if (!targetStaff) {
+      throw new StaffNotFoundException({ id });
+    }
+
+    if (staff.id === targetStaff.id) {
+      throw new CannotExitSelfException({ id });
+    }
+
+    targetStaff.exit();
+
+    await this.staffRepository.save([targetStaff]);
+
+    if (targetStaff.role === StaffRole.INSTRUCTOR) {
+      const [instructor] = await this.instructorRepository.find({ staffId: targetStaff.id });
+
+      if (instructor) {
+        instructor.changePublic(false);
+        await this.instructorRepository.save([instructor]);
+      }
+    }
   }
 }

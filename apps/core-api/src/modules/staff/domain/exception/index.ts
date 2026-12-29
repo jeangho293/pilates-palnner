@@ -77,3 +77,25 @@ export class NotMatchedNewPasswordException extends DddException {
     });
   }
 }
+
+export class CannotExitSelfException extends DddException {
+  constructor({ id }: { id: number }) {
+    super({
+      statusCode: HttpStatus.BAD_REQUEST,
+      errorCode: 'CANNOT_EXIT_SELF',
+      clientMessage: '자기 자신은 퇴사 처리할 수 없습니다.',
+      serverMessage: `자기 자신은 퇴사 처리할 수 없습니다. staffId: ${id}`,
+    });
+  }
+}
+
+export class StaffAlreadyExitedException extends DddException {
+  constructor({ id }: { id: number }) {
+    super({
+      statusCode: HttpStatus.BAD_REQUEST,
+      errorCode: 'STAFF_ALREADY_EXITED',
+      clientMessage: '이미 퇴사 처리된 직원입니다.',
+      serverMessage: `이미 퇴사 처리된 직원입니다. staffId: ${id}`,
+    });
+  }
+}

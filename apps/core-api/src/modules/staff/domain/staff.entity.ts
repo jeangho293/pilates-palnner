@@ -3,6 +3,8 @@ import { DddBaseAggregate } from '@libs/ddd';
 import type { CalendarDate } from '@libs/types';
 import { stripUndefined } from '@libs/utils';
 import { compareSync, hashSync } from 'bcrypt';
+import { today } from '@libs/date';
+import { StaffAlreadyExitedException } from './exception';
 
 export enum StaffRole {
   ADMIN = 'admin',
@@ -44,6 +46,9 @@ export class Staff extends DddBaseAggregate {
 
   @Column({ type: 'varchar', length: 30, nullable: true, comment: '마지막 로그인 일시 (YYYY-MM-DD HH:mm:ss)' })
   lastLoginOn?: CalendarDate | null;
+
+  @Column({ type: 'varchar', length: 30, nullable: true, comment: '탈퇴 일시 (YYYY-MM-DD HH:mm:ss)' })
+  exitedOn?: CalendarDate | null;
 
   private constructor(args: Ctor) {
     super();
@@ -95,5 +100,14 @@ export class Staff extends DddBaseAggregate {
 
   isExited() {
     return this.status === StaffStatus.EXITED;
+  }
+
+  exit() {
+    if (this.isExited()) {
+      throw new StaffAlreadyExitedException({ id: this.id });
+    }
+
+    this.status = StaffStatus.EXITED;
+    this.exitedOn = today('YYYY-MM-DD HH:mm:ss');
   }
 }

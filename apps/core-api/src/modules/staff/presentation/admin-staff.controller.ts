@@ -100,4 +100,17 @@ export class AdminStaffController {
     // 4. Send response
     return { data: {} };
   }
+
+  @Put(':id/exit')
+  async exit(@Param('id', ParseIntPipe) id: number) {
+    // 1. Destructure body, params, query
+    // 2. Get context
+    const staff = this.context.get<Staff>(ContextKey.STAFF);
+
+    // 3. Get result
+    await this.adminStaffService.exit({ staff, id });
+
+    // 4. Send response
+    return { data: {} };
+  }
 }
