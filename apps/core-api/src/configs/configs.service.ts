@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { DataSourceOptions } from 'typeorm';
+import type { KakaoConfig } from './configuration';
 
 @Injectable()
 export class ConfigsService {
@@ -20,5 +21,9 @@ export class ConfigsService {
 
   get jwt() {
     return this.configService.getOrThrow<{ secret: string }>('jwt');
+  }
+
+  get kakao() {
+    return this.configService.getOrThrow<KakaoConfig>('kakao');
   }
 }

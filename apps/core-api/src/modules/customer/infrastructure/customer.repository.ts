@@ -15,6 +15,10 @@ import {
 export class CustomerRepository extends DddRepository<Customer> {
   entityClass = Customer;
 
+  async findByKakaoId(kakaoId: string) {
+    return this.entityManager.findOne(this.entityClass, { where: { kakaoId } });
+  }
+
   async find(conditions: { ids?: number[] }, options?: TypeormRelationOptions<Customer>) {
     return this.entityManager.find(this.entityClass, {
       where: stripUndefined({
