@@ -55,3 +55,25 @@ export class StaffExitedException extends DddException {
     });
   }
 }
+
+export class InvalidCurrentPasswordException extends DddException {
+  constructor({ id }: { id: number }) {
+    super({
+      statusCode: HttpStatus.BAD_REQUEST,
+      errorCode: 'INVALID_CURRENT_PASSWORD',
+      clientMessage: '현재 비밀번호가 올바르지 않습니다.',
+      serverMessage: `현재 비밀번호가 일치하지 않습니다. staffId: ${id}`,
+    });
+  }
+}
+
+export class NotMatchedNewPasswordException extends DddException {
+  constructor() {
+    super({
+      statusCode: HttpStatus.BAD_REQUEST,
+      errorCode: 'NOT_MATCHED_NEW_PASSWORD',
+      clientMessage: '새 비밀번호가 일치하지 않습니다.',
+      serverMessage: '새 비밀번호가 일치하지 않습니다.',
+    });
+  }
+}

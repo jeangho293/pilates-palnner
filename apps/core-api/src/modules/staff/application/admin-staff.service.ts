@@ -4,7 +4,12 @@ import { StaffRepository } from '../infrastructure/staff.repository';
 import { PaginationOptions } from '@libs/utils';
 import { Staff, StaffRole, StaffStatus } from '../domain/staff.entity';
 import { AdminStaffResponseDto, StaffCreateDto } from '../presentation/dto';
-import { StaffAlreadyExistsException, StaffNotFoundException } from '../domain/exception';
+import {
+  InvalidCurrentPasswordException,
+  NotMatchedNewPasswordException,
+  StaffAlreadyExistsException,
+  StaffNotFoundException,
+} from '../domain/exception';
 import { Transactional } from '@libs/decorators';
 import { Instructor } from '@modules/instructor/domain/instructor.entity';
 import { InstructorRepository } from '@modules/instructor/infrastructure/instructor.entity';
@@ -77,5 +82,29 @@ export class AdminStaffService extends DddService {
     targetStaff.update({ name });
 
     await this.staffRepository.save([targetStaff]);
+  }
+
+  async changePassword({
+    staff,
+    currentPassword,
+    newPassword,
+    confirmNewPassword,
+  }: {
+    staff: Staff;
+    currentPassword: string;
+    newPassword: string;
+    confirmNewPassword: string;
+  }) {
+    if (newPassword !== confirmNewPassword) {
+      throw new NotMatchedNewPasswordException();
+    }
+
+    if (!staff.isCorrectPassword(currentPassword)) {
+      throw new InvalidCurrentPasswordException({ id: staff.id });
+    }
+
+    staff.changePassword(newPassword);
+
+    await this.staffRepository.save([staff]);
   }
 }

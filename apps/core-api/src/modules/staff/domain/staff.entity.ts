@@ -3,7 +3,6 @@ import { DddBaseAggregate } from '@libs/ddd';
 import type { CalendarDate } from '@libs/types';
 import { stripUndefined } from '@libs/utils';
 import { compareSync, hashSync } from 'bcrypt';
-import { NotCorrectPasswordException } from './exception';
 
 export enum StaffRole {
   ADMIN = 'admin',
@@ -68,18 +67,22 @@ export class Staff extends DddBaseAggregate {
     return hashSync(password, 10);
   }
 
-  verifyPassword(plainPassword: string) {
-    if (!compareSync(plainPassword, this.password)) {
-      throw new NotCorrectPasswordException({ email: this.email });
-    }
+  isCorrectPassword(plainPassword: string) {
+    return compareSync(plainPassword, this.password);
   }
 
-  update(args: { name?: string; password?: string; lastLoginOn?: string }) {
+  update(args: { name?: string; lastLoginOn?: string }) {
     const changed = stripUndefined(args);
 
     if (changed) {
       Object.assign(this, changed);
     }
+  }
+
+  changePassword(newPassword: string) {
+    const hashedPassword = this.hashPassword(newPassword);
+
+    this.password = hashedPassword;
   }
 
   activate() {

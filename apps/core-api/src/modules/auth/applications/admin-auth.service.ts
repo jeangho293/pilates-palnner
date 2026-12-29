@@ -2,7 +2,11 @@ import { DddService } from '@libs/ddd';
 import { StaffRepository } from '@modules/staff/infrastructure/staff.repository';
 import { JwtService } from '@libs/jwt';
 import { AuthLoginDto } from '../presentation/dto';
-import { StaffExitedException, StaffNotFoundEmailException } from '@modules/staff/domain/exception';
+import {
+  NotCorrectPasswordException,
+  StaffExitedException,
+  StaffNotFoundEmailException,
+} from '@modules/staff/domain/exception';
 import { Injectable } from '@nestjs/common';
 import { today } from '@libs/date';
 
@@ -26,7 +30,9 @@ export class AdminAuthService extends DddService {
       throw new StaffExitedException({ email });
     }
 
-    staff.verifyPassword(password);
+    if (!staff.isCorrectPassword(password)) {
+      throw new NotCorrectPasswordException({ email });
+    }
 
     const accessToken = this.jwtService.signAccessToken({ staffId: staff.id });
 
