@@ -1,5 +1,6 @@
 import { DddBaseAggregate } from '@libs/ddd';
-import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
+import { Column, Entity, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
+import { Staff } from '@modules/staff/domain/staff.entity';
 
 type Ctor = {
   staffId: number;
@@ -17,6 +18,11 @@ export class Instructor extends DddBaseAggregate {
 
   @Column({ unique: true, comment: '강사의 직원 ID' })
   staffId: number;
+
+  /** 강사 1명 = 강사 역할 직원 1명 (staffId 유일 + 외래 키) */
+  @ManyToOne(() => Staff, { onDelete: 'RESTRICT', onUpdate: 'CASCADE', nullable: false })
+  @JoinColumn({ name: 'staffId' })
+  staff?: Staff;
 
   @Column({ comment: '웹사이트에서 보여지는 강사 이름' })
   name: string;
