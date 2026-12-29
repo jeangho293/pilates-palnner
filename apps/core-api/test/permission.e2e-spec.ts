@@ -39,6 +39,48 @@ const ADMIN_ONLY: Endpoint[] = [
   { method: 'get', path: '/admins/customers/search' },
   { method: 'get', path: '/admins/customers/1' },
   { method: 'get', path: '/admins/customers/1/phone' },
+  // 회원권 상품 (MVP2)
+  { method: 'get', path: '/admins/membership-products' },
+  {
+    method: 'post',
+    path: '/admins/membership-products',
+    body: { name: '침입', classType: 'group', totalCount: 1, validDays: 1, price: 0 },
+  },
+  { method: 'put', path: '/admins/membership-products/1/stop' },
+  { method: 'put', path: '/admins/membership-products/1/resume' },
+  // 시간표 변경 (MVP2) — 조회는 강사도 자기 수업만 가능
+  {
+    method: 'post',
+    path: '/admins/class-sessions',
+    body: {
+      classType: 'group',
+      title: '침입',
+      instructorId: 1,
+      date: '2027-01-05',
+      startTime: '10:00',
+      endTime: '11:00',
+      capacity: 1,
+    },
+  },
+  { method: 'put', path: '/admins/class-sessions/1/instructor', body: { instructorId: 1 } },
+  { method: 'put', path: '/admins/class-sessions/1/cancel', body: { reason: '침입' } },
+  // 상담 CRM (MVP2)
+  { method: 'get', path: '/admins/consultations/board' },
+  { method: 'get', path: '/admins/consultations/1' },
+  {
+    method: 'post',
+    path: '/admins/consultations',
+    body: { name: '침입', phoneNumber: '010-0000-0000', desiredClassType: 'group', leadSource: 'other' },
+  },
+  { method: 'put', path: '/admins/consultations/1/stage', body: { stage: 'contacted' } },
+  { method: 'put', path: '/admins/consultations/1/assignee', body: { assigneeId: null } },
+  { method: 'put', path: '/admins/consultations/1/trial-session', body: { trialSessionId: 1 } },
+  { method: 'post', path: '/admins/consultations/1/notes', body: { content: '침입' } },
+  // 회원·회원권 (MVP2)
+  { method: 'get', path: '/admins/members/search' },
+  { method: 'get', path: '/admins/members/1' },
+  { method: 'put', path: '/admins/members/1/memo', body: { memo: '침입' } },
+  { method: 'put', path: '/admins/memberships/1/adjust', body: { delta: 1, reason: '침입' } },
 ];
 
 /** 로그인만 하면 되는(관리자·강사 공통) API — 로그인하지 않으면 401인지만 확인한다 */
@@ -59,6 +101,8 @@ const SIGNED_IN: Endpoint[] = [
   },
   { method: 'post', path: '/admins/instructors/me/photo' },
   { method: 'delete', path: '/admins/instructors/me/photo' },
+  { method: 'get', path: '/admins/class-sessions?from=2027-01-04&to=2027-01-10' },
+  { method: 'get', path: '/admins/class-sessions/1' },
 ];
 
 describe('권한 경계 (e2e)', () => {
