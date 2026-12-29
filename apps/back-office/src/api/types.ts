@@ -162,3 +162,35 @@ export interface MembershipProductListParams extends ListParams<MembershipProduc
 }
 
 export type MembershipProductCreateInput = Pick<MembershipProduct, 'name' | 'classType' | 'totalCount' | 'validDays' | 'price'>
+
+export type ClassSessionStatus = 'scheduled' | 'canceled' | 'finished'
+
+/** 수업 일정 (GET /admins/class-sessions) — 시각은 KST `YYYY-MM-DD HH:mm:ss` */
+export interface ClassSession {
+  id: number
+  classType: ClassType
+  title: string
+  startedOn: string
+  endedOn: string
+  capacity: number
+  /** 체험 배정 인원 (예약은 MVP3) */
+  bookedCount: number
+  status: ClassSessionStatus
+  canceledReason: string | null
+  recurrenceGroupId: string | null
+  instructor: { id: number; name: string }
+}
+
+export interface ClassSessionCreateInput {
+  classType: ClassType
+  title: string
+  instructorId: number
+  /** YYYY-MM-DD */
+  date: string
+  /** HH:mm */
+  startTime: string
+  endTime: string
+  capacity: number
+  /** 매주 반복: ISO 요일(1=월…7=일), 1~12주 */
+  repeat?: { weekdays: number[]; weeks: number }
+}

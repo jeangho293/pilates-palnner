@@ -13,4 +13,5 @@ export const paths = {
   forbidden: '/403', // bo-forbidden
   // 백오피스 MVP2
   membershipProducts: '/membership-products', // bo-membership-products
+  schedule: '/schedule', // bo-schedule (강사는 내 수업 일정)
 } as const

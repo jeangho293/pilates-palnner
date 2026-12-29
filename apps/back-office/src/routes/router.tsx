@@ -89,6 +89,11 @@ export const router = createBrowserRouter([
             ],
           },
           {
+            path: 'schedule',
+            handle: h({ roles: ALL_ROLES, crumbs: [ops, { title: '시간표' }] }),
+            lazy: async () => ({ Component: (await import('../pages/schedule/SchedulePage')).SchedulePage }),
+          },
+          {
             path: 'membership-products',
             handle: h({ roles: ADMIN_ONLY, crumbs: [ops, { title: '회원권 상품' }] }),
             lazy: async () => ({
