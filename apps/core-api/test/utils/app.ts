@@ -33,9 +33,9 @@ export async function createTestApp(): Promise<TestContext> {
 }
 
 /**
- * 테스트 DB의 데이터를 비우고 데모 데이터를 다시 넣는다. 각 테스트 파일의 beforeAll에서 부른다.
+ * 테스트 DB의 데이터를 비우고 데모 데이터(기본: MVP1 직원·강사·고객만)를 다시 넣는다. 각 테스트 파일의 beforeAll에서 부른다.
  */
-export async function resetData(dataSource: DataSource) {
+export async function resetData(dataSource: DataSource, options: { mvp2?: boolean } = {}) {
   await dataSource.transaction(async (manager) => {
     await manager.query('SET FOREIGN_KEY_CHECKS = 0');
     for (const { tableName } of dataSource.entityMetadatas) {
@@ -44,7 +44,7 @@ export async function resetData(dataSource: DataSource) {
     await manager.query('SET FOREIGN_KEY_CHECKS = 1');
   });
 
-  await seedDemo(dataSource);
+  await seedDemo(dataSource, { mvp2: options.mvp2 ?? false });
 }
 
 export const DEMO = {

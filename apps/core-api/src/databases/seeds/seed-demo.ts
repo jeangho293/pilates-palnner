@@ -5,6 +5,7 @@ import { Staff, StaffStatus } from '@modules/staff/domain/staff.entity';
 import { Instructor } from '@modules/instructor/domain/instructor.entity';
 import { Customer } from '@modules/customer/domain/customer.entity';
 import { buildDemoCustomers, DEFAULT_PASSWORD, DEMO_STAFFS } from './demo-data';
+import { seedDemoMvp2 } from './seed-demo-mvp2';
 
 const SEED_TX_ID = 'seed';
 
@@ -12,9 +13,14 @@ const SEED_TX_ID = 'seed';
  * 데모 데이터를 넣는다. 이미 있는 직원(email)·강사 프로필(staffId)·고객(kakaoId)은 건너뛰므로
  * 여러 번 실행해도 중복되지 않고, 기존 데이터를 바꾸지 않는다.
  */
-export async function seedDemo(dataSource: DataSource) {
+export async function seedDemo(dataSource: DataSource, options: { mvp2?: boolean } = { mvp2: true }) {
   const now = dayjs();
-  const result = { staffs: 0, instructors: 0, customers: 0 };
+  const result = {
+    staffs: 0,
+    instructors: 0,
+    customers: 0,
+    mvp2: { products: 0, sessions: 0, consultations: 0, members: 0 },
+  };
 
   await dataSource.transaction(async (manager) => {
     for (const demo of DEMO_STAFFS) {
@@ -72,6 +78,10 @@ export async function seedDemo(dataSource: DataSource) {
         await manager.save(Customer, customer);
         result.customers++;
       }
+    }
+
+    if (options.mvp2) {
+      result.mvp2 = await seedDemoMvp2(manager, now);
     }
   });
 
