@@ -1,0 +1,32 @@
+{
+  "moduleFileExtensions": [
+    "js",
+    "json",
+    "ts"
+  ],
+  "rootDir": ".",
+  "testEnvironment": "node",
+  "testRegex": ".e2e-spec.ts$",
+  "transform": {
+    "^.+\\.(t|j)s$": [
+      "ts-jest",
+      {
+        "tsconfig": "<rootDir>/tsconfig.json"
+      }
+    ]
+  },
+  "moduleNameMapper": {
+    "^(\\.\\./|\\./)?(common/)?typeorm-compat\\.js$": "<rootDir>/shims/typeorm-compat.js",
+    "^@libs/(.*)$": "<rootDir>/../src/libs/$1",
+    "^@modules/(.*)$": "<rootDir>/../src/modules/$1",
+    "^@databases$": "<rootDir>/../src/databases",
+    "^@configs$": "<rootDir>/../src/configs",
+    "^@middlewares$": "<rootDir>/../src/middlewares"
+  },
+  "globalSetup": "<rootDir>/global-setup.ts",
+  "maxWorkers": 1,
+  "testTimeout": 30000,
+  "transformIgnorePatterns": [
+    "/node_modules/(?!\\.pnpm/|@nestjs/(typeorm|jwt|config)/|uuid/)"
+  ]
+}
