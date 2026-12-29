@@ -247,6 +247,19 @@ describe('예약·출석·홀딩·결제 (e2e)', () => {
 
       await ctx.http().put(`/admins/reservations/${r2}/cancel`).set(bearer(admin)).send({}).expect(400);
     });
+
+    it('바꾼 취소 마감 설정이 횟수 복구 판단에 쓰인다 (0시간이면 1시간 전 취소도 복구)', async () => {
+      const { memberId, membershipId } = await enroll('설정반영');
+      const sessionId = await createSession();
+      const { id } = (await reserve(sessionId, { memberId }).expect(201)).body.data;
+      await moveSession(sessionId, 60);
+      await ctx.http().put('/admins/settings').set(bearer(admin)).send({ cancelDeadlineHours: 0 }).expect(200);
+
+      const res = await ctx.http().put(`/admins/reservations/${id}/cancel`).set(bearer(admin)).send({}).expect(200);
+      expect(res.body.data).toEqual({ countRestored: true, beforeDeadline: true });
+      expect(await remaining(membershipId)).toBe(10);
+      await ctx.http().put('/admins/settings').set(bearer(admin)).send({ cancelDeadlineHours: 3 }).expect(200);
+    });
   });
 
   describe('출석 (PLB-81)', () => {
