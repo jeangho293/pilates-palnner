@@ -173,7 +173,7 @@ export interface ClassSession {
   startedOn: string
   endedOn: string
   capacity: number
-  /** 체험 배정 인원 (예약은 MVP3) */
+  /** 예약(예약됨·출석·결석) + 체험 배정 인원 */
   bookedCount: number
   status: ClassSessionStatus
   canceledReason: string | null
@@ -252,7 +252,7 @@ export interface ConsultationStageInput {
   enrollment?: { productId: number; startedOn: string; paidAmount: number }
 }
 
-export type MembershipStatus = 'active' | 'holding' | 'expired' | 'exhausted'
+export type MembershipStatus = 'active' | 'holding' | 'expired' | 'exhausted' | 'refunded'
 
 export interface MembershipSummary {
   id: number
@@ -297,7 +297,113 @@ export interface MemberDetail {
       adjustedBy: { id: number; name: string }
       createdAt: string
     }[]
+    paymentId: number | null
+    refundedOn: string | null
+    holdings: MembershipHolding[]
   })[]
+  /** 다가오는 예약 (예약됨) */
+  upcomingReservations: { id: number; sessionId: number; title: string; startedOn: string; instructorName: string }[]
+}
+
+export type MembershipHoldingStatus = 'holding' | 'released' | 'ended'
+
+export interface MembershipHolding {
+  id: number
+  startedOn: string
+  endedOn: string
+  days: number
+  status: MembershipHoldingStatus
+  reason: string | null
+  createdBy: { id: number; name: string }
+  releasedOn: string | null
+  createdAt: string
+}
+
+// ── 백오피스 MVP3: 예약·출석 ──
+export type ReservationStatus = 'reserved' | 'canceled' | 'attended' | 'absent'
+export type ReservationCancelReason = 'member' | 'staff' | 'session_canceled' | 'refunded'
+
+export interface RosterReservation {
+  id: number
+  status: ReservationStatus
+  member: { id: number; name: string; phoneNumberMasked: string | null }
+  membership: { id: number; productName: string; remainingCount: number; totalCount: number } | null
+  checkedInOn: string | null
+  reservedBy: { id: number; name: string } | null
+  canceledOn: string | null
+  canceledBy: { id: number; name: string } | null
+  cancelReason: ReservationCancelReason | null
+  countRestored: boolean
+  createdAt: string
+  corrections: {
+    id: number
+    fromStatus: ReservationStatus
+    toStatus: ReservationStatus
+    reason: string | null
+    correctedBy: { id: number; name: string }
+    createdAt: string
+  }[]
+}
+
+export interface SessionRoster {
+  session: ClassSession
+  reservations: RosterReservation[]
+}
+
+export interface AvailableMembership {
+  id: number
+  productName: string
+  classType: ClassType
+  remainingCount: number
+  totalCount: number
+  expiredOn: string
+  usable: boolean
+  unusableReason: string | null
+}
+
+// ── 백오피스 MVP3: 결제 ──
+export type PaymentMethod = 'toss' | 'onsite'
+export type PaymentStatus = 'pending' | 'paid' | 'failed' | 'refunded'
+export type PaymentSortField = 'paidOn' | 'amount' | 'createdAt'
+export type PaymentStatusFilter = 'all' | PaymentStatus
+
+export interface PaymentListItem {
+  id: number
+  orderId: string
+  member: { id: number; name: string }
+  productName: string
+  method: PaymentMethod
+  status: PaymentStatus
+  amount: number
+  refundedAmount: number | null
+  paidOn: string | null
+  createdAt: string
+}
+
+export interface PaymentListParams extends ListParams<PaymentSortField> {
+  status?: PaymentStatusFilter
+}
+
+export interface PaymentDetail extends Omit<PaymentListItem, 'refundedAmount'> {
+  paymentKeyMasked: string | null
+  failureReason: string | null
+  recordedBy: { id: number; name: string } | null
+  refund: { amount: number; refundedOn: string; reason: string; refundedBy: { id: number; name: string } | null } | null
+  membership: (Pick<MembershipSummary, 'id' | 'productName' | 'remainingCount' | 'totalCount' | 'expiredOn' | 'status'>) | null
+  refundPreview: { amount: number; remainingCount: number | null; totalCount: number | null } | null
+}
+
+// ── 백오피스 MVP3: 설정·QR ──
+export interface CenterSetting {
+  cancelDeadlineHours: number
+  updatedBy: { id: number; name: string } | null
+  updatedAt: string | null
+}
+
+export interface AttendanceQr {
+  date: string
+  token: string
+  checkInPath: string
 }
 
 export type MemberSortField = 'name' | 'registeredOn' | 'remainingCount' | 'expiredOn'

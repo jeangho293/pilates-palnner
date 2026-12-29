@@ -22,7 +22,13 @@ export const classSessionApi = {
   changeInstructor: async (id: number, instructorId: number): Promise<void> => {
     await request({ method: 'PUT', url: `/admins/class-sessions/${id}/instructor`, body: { instructorId } })
   },
-  cancel: async (id: number, reason: string): Promise<void> => {
-    await request({ method: 'PUT', url: `/admins/class-sessions/${id}/cancel`, body: { reason } })
+  /** 수업 취소 — 예약됨 예약을 모두 취소하고 횟수를 돌려준다 */
+  cancel: async (id: number, reason: string): Promise<{ canceledReservations: number }> => {
+    const { data } = await request<{ data: { canceledReservations: number } }>({
+      method: 'PUT',
+      url: `/admins/class-sessions/${id}/cancel`,
+      body: { reason },
+    })
+    return data
   },
 }

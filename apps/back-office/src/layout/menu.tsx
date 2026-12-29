@@ -1,9 +1,11 @@
 import {
   CalendarOutlined,
-  CheckSquareOutlined,
+  CreditCardOutlined,
   HomeOutlined,
   IdcardOutlined,
   MessageOutlined,
+  QrcodeOutlined,
+  SettingOutlined,
   ShoppingOutlined,
   SolutionOutlined,
   TeamOutlined,
@@ -30,7 +32,7 @@ interface ComingSoon {
   label: string
   icon: ReactNode
   roles: Role[]
-  release: 'MVP3' | 'MVP4'
+  release: 'MVP4'
 }
 
 const NAV_GROUPS: { key: string; title?: string; items: NavLeaf[] }[] = [
@@ -42,6 +44,7 @@ const NAV_GROUPS: { key: string; title?: string; items: NavLeaf[] }[] = [
       { key: paths.staffList, label: '직원 관리', icon: <TeamOutlined />, roles: ['admin'] },
       { key: paths.instructorList, label: '강사 프로필', icon: <IdcardOutlined />, roles: ['admin'] },
       { key: paths.customerList, label: '고객', icon: <SolutionOutlined />, roles: ['admin'] },
+      { key: paths.settings, label: '센터 설정', icon: <SettingOutlined />, roles: ['admin'] },
     ],
   },
   {
@@ -52,6 +55,8 @@ const NAV_GROUPS: { key: string; title?: string; items: NavLeaf[] }[] = [
       { key: paths.schedule, label: '시간표', icon: <CalendarOutlined />, roles: ['admin'] },
       { key: paths.memberList, label: '회원·회원권', icon: <WalletOutlined />, roles: ['admin'] },
       { key: paths.membershipProducts, label: '회원권 상품', icon: <ShoppingOutlined />, roles: ['admin'] },
+      { key: paths.paymentList, label: '결제 내역', icon: <CreditCardOutlined />, roles: ['admin'] },
+      { key: paths.attendanceQr, label: '출석 QR', icon: <QrcodeOutlined />, roles: ['admin'] },
     ],
   },
   {
@@ -64,10 +69,8 @@ const NAV_GROUPS: { key: string; title?: string; items: NavLeaf[] }[] = [
   },
 ]
 
-/** 준비 중 메뉴 — 클릭하면 안내만 띄운다 */
-export const COMING_SOON: ComingSoon[] = [
-  { key: 'soon:attendance', label: '예약·출석', icon: <CheckSquareOutlined />, roles: ['admin', 'instructor'], release: 'MVP3' },
-]
+/** 준비 중 메뉴 — 클릭하면 안내만 띄운다 (MVP3의 예약·출석은 시간표 → 예약 명단으로 열렸다) */
+export const COMING_SOON: ComingSoon[] = []
 
 const ACCOUNT: NavLeaf[] = [{ key: paths.myInfo, label: '내 정보', icon: <UserOutlined />, roles: ['admin', 'instructor'] }]
 
@@ -120,6 +123,9 @@ export function selectedMenuKey(pathname: string): string {
     paths.schedule,
     paths.consultationBoard,
     paths.memberList,
+    paths.paymentList,
+    paths.attendanceQr,
+    paths.settings,
     paths.myInstructorProfile,
     paths.myInfo,
   ]

@@ -52,5 +52,21 @@ export const LEAD_SOURCE_LABEL = {
   other: '기타',
 } as const
 
-export const MEMBERSHIP_STATUS_LABEL = { active: '사용 중', holding: '홀딩', expired: '만료', exhausted: '소진' } as const
-export const MEMBERSHIP_STATUS_COLOR = { active: 'success', holding: 'warning', expired: 'default', exhausted: 'error' } as const
+export const MEMBERSHIP_STATUS_LABEL = { active: '사용 중', holding: '홀딩', expired: '만료', exhausted: '소진', refunded: '환불' } as const
+export const MEMBERSHIP_STATUS_COLOR = {
+  active: 'success',
+  holding: 'warning',
+  expired: 'default',
+  exhausted: 'error',
+  refunded: 'default',
+} as const
+
+export const HOLDING_STATUS_LABEL = { holding: '홀딩', released: '조기 해제', ended: '기간 종료' } as const
+
+export const RESERVATION_STATUS_LABEL = { reserved: '예약됨', canceled: '취소', attended: '출석', absent: '결석' } as const
+export const RESERVATION_STATUS_COLOR = { reserved: 'processing', canceled: 'default', attended: 'success', absent: 'error' } as const
+export const CANCEL_REASON_LABEL = { member: '회원 취소', staff: '직원 취소', session_canceled: '수업 취소', refunded: '환불' } as const
+
+export const PAYMENT_METHOD_LABEL = { toss: '토스(테스트)', onsite: '현장 결제' } as const
+export const PAYMENT_STATUS_LABEL = { pending: '대기', paid: '완료', failed: '실패', refunded: '환불' } as const
+export const PAYMENT_STATUS_COLOR = { pending: 'default', paid: 'success', failed: 'error', refunded: 'warning' } as const

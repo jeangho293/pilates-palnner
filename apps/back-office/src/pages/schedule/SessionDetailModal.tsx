@@ -2,9 +2,11 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Alert, App, Button, Descriptions, Flex, Form, Input, Modal, Select, Skeleton, Tag } from 'antd'
 import dayjs from 'dayjs'
 import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { classSessionApi } from '../../api/classSessionApi'
 import { isApiError } from '../../api/errors'
 import { CLASS_TYPE_LABEL } from '../../lib/format'
+import { paths } from '../../routes/paths'
 
 const STATUS_LABEL = { scheduled: '예정', canceled: '취소됨', finished: '종료' } as const
 const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토']
@@ -22,6 +24,7 @@ export function SessionDetailModal({
   instructors: { value: number; label: string }[]
 }) {
   const { message } = App.useApp()
+  const navigate = useNavigate()
   const queryClient = useQueryClient()
   const [cancelOpen, setCancelOpen] = useState(false)
   const [conflict, setConflict] = useState<string | null>(null)
@@ -49,10 +52,15 @@ export function SessionDetailModal({
   })
   const cancel = useMutation({
     mutationFn: (reason: string) => classSessionApi.cancel(sessionId!, reason),
-    onSuccess: () => {
-      message.success('수업을 취소했습니다.')
+    onSuccess: (res) => {
+      message.success(
+        res.canceledReservations > 0
+          ? `수업을 취소했습니다. 예약 ${res.canceledReservations}건을 취소하고 횟수를 돌려줬습니다.`
+          : '수업을 취소했습니다.',
+      )
       setCancelOpen(false)
       void refresh()
+      void queryClient.invalidateQueries({ queryKey: ['roster', sessionId] })
     },
   })
 
@@ -77,6 +85,11 @@ export function SessionDetailModal({
               </Button>
             )}
             <Button onClick={onClose}>닫기</Button>
+            {s && (
+              <Button type="primary" onClick={() => navigate(paths.sessionRoster(s.id))}>
+                예약 명단
+              </Button>
+            )}
           </Flex>
         }
         destroyOnHidden
@@ -145,6 +158,15 @@ export function SessionDetailModal({
         destroyOnHidden
       >
         <p style={{ marginBottom: 12 }}>취소한 수업은 되돌릴 수 없습니다. 반복으로 만든 수업이면 이 수업만 취소됩니다.</p>
+        {s && s.bookedCount > 0 && (
+          <Alert
+            type="warning"
+            showIcon
+            style={{ marginBottom: 12 }}
+            title={`배정 인원 ${s.bookedCount}명이 있습니다.`}
+            description="예약은 모두 취소되고 회원권 횟수가 돌아갑니다. 회원에게 따로 연락해 주세요. (체험 배정은 상담 CRM에서 다시 잡으세요)"
+          />
+        )}
         <Form form={form} layout="vertical" preserve={false} onFinish={(v) => cancel.mutate(v.reason.trim())}>
           <Form.Item label="취소 사유" name="reason" rules={[{ required: true, whitespace: true, message: '취소 사유를 입력하세요' }]}>
             <Input maxLength={200} placeholder="예: 강사 사정" />

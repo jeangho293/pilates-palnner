@@ -122,8 +122,41 @@ export const router = createBrowserRouter([
           },
           {
             path: 'schedule',
-            handle: h({ roles: ALL_ROLES, crumbs: [ops, { title: '시간표' }] }),
-            lazy: async () => ({ Component: (await import('../pages/schedule/SchedulePage')).SchedulePage }),
+            handle: h({ roles: ALL_ROLES, crumbs: [ops, { title: '시간표', path: paths.schedule }] }),
+            children: [
+              {
+                index: true,
+                lazy: async () => ({ Component: (await import('../pages/schedule/SchedulePage')).SchedulePage }),
+              },
+              {
+                path: 'sessions/:sessionId',
+                lazy: async () => ({ Component: (await import('../pages/schedule/SessionRosterPage')).SessionRosterPage }),
+              },
+            ],
+          },
+          {
+            path: 'attendance-qr',
+            handle: h({ roles: ADMIN_ONLY, crumbs: [ops, { title: '출석 QR' }] }),
+            lazy: async () => ({ Component: (await import('../pages/attendance/AttendanceQrPage')).AttendanceQrPage }),
+          },
+          {
+            path: 'payments',
+            handle: h({ roles: ADMIN_ONLY, crumbs: [ops, { title: '결제 내역', path: paths.paymentList }] }),
+            children: [
+              {
+                index: true,
+                lazy: async () => ({ Component: (await import('../pages/payments/PaymentListPage')).PaymentListPage }),
+              },
+              {
+                path: ':paymentId',
+                lazy: async () => ({ Component: (await import('../pages/payments/PaymentDetailPage')).PaymentDetailPage }),
+              },
+            ],
+          },
+          {
+            path: 'settings',
+            handle: h({ roles: ADMIN_ONLY, crumbs: [center, { title: '센터 설정' }] }),
+            lazy: async () => ({ Component: (await import('../pages/settings/SettingsPage')).SettingsPage }),
           },
           {
             path: 'membership-products',

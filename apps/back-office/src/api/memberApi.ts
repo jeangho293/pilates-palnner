@@ -36,4 +36,20 @@ export const memberApi = {
     })
     return data
   },
+  /** 홀딩 (1~30일) — 만료일이 일수만큼 늦춰진다 */
+  hold: async (membershipId: number, body: { startedOn: string; days: number; reason?: string }): Promise<{ id: number; expiredOn: string }> => {
+    const { data } = await request<{ data: { id: number; expiredOn: string } }>({
+      method: 'POST',
+      url: `/admins/memberships/${membershipId}/holdings`,
+      body,
+    })
+    return data
+  },
+  releaseHolding: async (holdingId: number): Promise<{ expiredOn: string; returnedDays: number }> => {
+    const { data } = await request<{ data: { expiredOn: string; returnedDays: number } }>({
+      method: 'PUT',
+      url: `/admins/membership-holdings/${holdingId}/release`,
+    })
+    return data
+  },
 }

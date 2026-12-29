@@ -14,8 +14,10 @@ import { paths } from '../../routes/paths'
 const STATUS_OPTIONS: { label: string; value: MemberStatusFilter }[] = [
   { label: '전체', value: 'all' },
   { label: '사용 중', value: 'active' },
+  { label: '홀딩', value: 'holding' },
   { label: '소진', value: 'exhausted' },
   { label: '만료', value: 'expired' },
+  { label: '환불', value: 'refunded' },
 ]
 
 /** 회원 목록 (관리자, bo-member-list) */

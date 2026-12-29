@@ -18,4 +18,10 @@ export const paths = {
   consultationDetail: (id: number | string) => `/consultations/${id}`, // bo-consultation-detail
   memberList: '/members', // bo-member-list
   memberDetail: (id: number | string) => `/members/${id}`, // bo-member-detail
+  // 백오피스 MVP3
+  sessionRoster: (id: number | string) => `/schedule/sessions/${id}`, // bo-session-roster
+  attendanceQr: '/attendance-qr', // bo-attendance-qr
+  paymentList: '/payments', // bo-payment-list
+  paymentDetail: (id: number | string) => `/payments/${id}`, // bo-payment-detail
+  settings: '/settings', // bo-settings
 } as const
