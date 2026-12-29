@@ -65,8 +65,17 @@ export const staffApi = {
   },
   resetPassword: (id: number, password: string) =>
     request<void>({ method: 'POST', url: `/staff/${id}/password`, body: { password } }),
-  /** 퇴사 처리 (준비·활성 → 퇴사) */
-  exit: (id: number) => request<Staff>({ method: 'POST', url: `/staff/${id}/exit` }),
-  /** 복귀 처리 (퇴사 → 활성) */
+  /**
+   * 퇴사 처리 (준비·활성 → 퇴사) — core-api 연동 완료 (응답 본문 없음).
+   * 연결된 강사 프로필은 비공개가 되고, 그 직원의 기존 로그인은 다음 요청부터 끊긴다.
+   */
+  exit: async (id: number): Promise<void> => {
+    await request<{ data: Record<string, never> }>({
+      method: 'PUT',
+      url: `/admins/staffs/${id}/exit`,
+      mock: false,
+    })
+  },
+  /** 복귀 처리 (퇴사 → 활성) — core-api 미구현. 화면에서는 '준비 중'으로 막아 둔다 */
   reinstate: (id: number) => request<Staff>({ method: 'POST', url: `/staff/${id}/reinstate` }),
 }

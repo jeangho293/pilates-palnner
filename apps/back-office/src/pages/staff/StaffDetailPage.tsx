@@ -1,6 +1,6 @@
 import { EditOutlined, KeyOutlined, LogoutOutlined, UndoOutlined } from '@ant-design/icons'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Alert, App, Button, Card, Descriptions, Flex, Form, Input, Modal, Tag, Typography } from 'antd'
+import { Alert, App, Button, Card, Descriptions, Flex, Form, Input, Modal, Tag, Tooltip, Typography } from 'antd'
 import { useState } from 'react'
 import { useNavigate, useParams } from 'react-router-dom'
 import { staffApi } from '../../api/staffApi'
@@ -41,17 +41,12 @@ export function StaffDetailPage() {
     void queryClient.invalidateQueries({ queryKey: ['home'] })
   }
 
-  const changeStatus = useMutation({
-    mutationFn: (action: 'exit' | 'reinstate') => (action === 'exit' ? staffApi.exit(id) : staffApi.reinstate(id)),
-    onSuccess: (staff) => {
-      const exited = staff.status === 'exited'
-      message.success(exited ? '퇴사 처리했습니다.' : '복귀 처리했습니다.')
-      refresh({
-        ...staff,
-        // 퇴사 처리하면 연결된 강사 프로필이 비공개로 바뀐다
-        instructor:
-          query.data?.instructor && exited ? { ...query.data.instructor, isPublic: false } : query.data?.instructor,
-      })
+  const exitStaff = useMutation({
+    mutationFn: () => staffApi.exit(id),
+    onSuccess: () => {
+      message.success('퇴사 처리했습니다.')
+      // 응답 본문이 없어 상태·강사 프로필 공개 여부는 다시 불러와 반영한다
+      refresh()
     },
   })
 
@@ -87,19 +82,7 @@ export function StaffDetailPage() {
       okText: '퇴사 처리',
       okButtonProps: { danger: true },
       cancelText: '취소',
-      onOk: () => changeStatus.mutateAsync('exit'),
-    })
-  }
-
-  const confirmReinstate = () => {
-    modal.confirm({
-      title: `${staff.name} 님을 복귀 처리할까요?`,
-      content: staff.instructor
-        ? '활성 상태로 돌아가 다시 로그인할 수 있습니다. 강사 프로필 공개는 강사 프로필 화면에서 따로 켜야 합니다.'
-        : '활성 상태로 돌아가 다시 로그인할 수 있습니다.',
-      okText: '복귀 처리',
-      cancelText: '취소',
-      onOk: () => changeStatus.mutateAsync('reinstate'),
+      onOk: () => exitStaff.mutateAsync(),
     })
   }
 
@@ -128,9 +111,12 @@ export function StaffDetailPage() {
             {/* 관리자 자기 자신은 퇴사 처리할 수 없다 */}
             {!isSelf &&
               (exited ? (
-                <Button icon={<UndoOutlined />} onClick={confirmReinstate}>
-                  복귀 처리
-                </Button>
+                // core-api 복귀 API가 생기기 전까지 막아 둔다 (mock으로 바꾸면 실제 데이터와 어긋난다)
+                <Tooltip title="준비 중인 기능입니다">
+                  <Button icon={<UndoOutlined />} disabled>
+                    복귀 처리
+                  </Button>
+                </Tooltip>
               ) : (
                 <Button danger icon={<LogoutOutlined />} onClick={confirmExit}>
                   퇴사 처리

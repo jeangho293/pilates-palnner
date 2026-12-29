@@ -277,23 +277,7 @@ const routes: Record<string, Handler> = {
     commit()
     return undefined
   },
-  'POST /staff/:id/exit': (ctx) => {
-    const { staff: me } = authenticate(ctx, ['admin'])
-    const s = findStaff(ctx.params.id)
-    if (s.id === me.id) {
-      throw new ApiError(400, 'CANNOT_EXIT_SELF', '자기 자신은 퇴사 처리할 수 없습니다.')
-    }
-    if (s.status === 'exited') invalid('이미 퇴사 처리된 직원입니다.')
-    s.status = 'exited'
-    s.updatedAt = nowIso()
-    const i = instructorOf(s.id)
-    if (i) {
-      i.isPublic = false
-      i.updatedAt = nowIso()
-    }
-    commit()
-    return toStaff(s)
-  },
+  // POST /staff/:id/exit(퇴사)는 core-api 연동 완료 (PUT /admins/staffs/:id/exit) — mock 없음
   'POST /staff/:id/reinstate': (ctx) => {
     authenticate(ctx, ['admin'])
     const s = findStaff(ctx.params.id)
