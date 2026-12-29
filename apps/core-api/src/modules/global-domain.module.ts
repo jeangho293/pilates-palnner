@@ -12,6 +12,7 @@ import { CenterSettingModule } from './center-setting/center-setting.module';
 import { ReservationModule } from './reservation/reservation.module';
 import { PaymentModule } from './payment/payment.module';
 import { AttendanceModule } from './attendance/attendance.module';
+import { PublicSiteModule } from './public-site/public-site.module';
 
 @Module({
   imports: [
@@ -28,6 +29,7 @@ import { AttendanceModule } from './attendance/attendance.module';
     ReservationModule,
     PaymentModule,
     AttendanceModule,
+    PublicSiteModule,
   ],
   exports: [StaffModule, InstructorModule, AuthModule, CustomerModule],
 })

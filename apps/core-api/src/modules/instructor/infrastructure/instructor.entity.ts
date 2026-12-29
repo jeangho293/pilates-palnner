@@ -25,6 +25,23 @@ export class InstructorRepository extends DddRepository<Instructor> {
     });
   }
 
+  /**
+   * 고객 웹에 공개된 강사 (공개 + 퇴사하지 않은 직원). 등록순.
+   */
+  async findPublic(conditions: { ids?: number[] } = {}) {
+    const query = this.createQueryBuilder('instructor')
+      .innerJoin('instructor.staff', 'staff')
+      .where('instructor.isPublic = :isPublic', { isPublic: true })
+      .andWhere('staff.status != :exited', { exited: 'exited' })
+      .orderBy('instructor.id', 'ASC');
+
+    if (conditions.ids) {
+      query.andWhere('instructor.id IN (:...ids)', { ids: conditions.ids.length ? conditions.ids : [0] });
+    }
+
+    return query.getMany();
+  }
+
   async count(conditions: { ids?: number[]; staffId?: number }) {
     return this.entityManager.count(this.entityClass, {
       where: stripUndefined({
