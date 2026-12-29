@@ -81,6 +81,18 @@ const ADMIN_ONLY: Endpoint[] = [
   { method: 'get', path: '/admins/members/1' },
   { method: 'put', path: '/admins/members/1/memo', body: { memo: '침입' } },
   { method: 'put', path: '/admins/memberships/1/adjust', body: { delta: 1, reason: '침입' } },
+  // 백오피스 MVP3
+  { method: 'post', path: '/admins/class-sessions/1/reservations', body: { memberId: 1 } },
+  { method: 'get', path: '/admins/members/1/available-memberships?classSessionId=1' },
+  { method: 'put', path: '/admins/reservations/1/cancel', body: {} },
+  { method: 'post', path: '/admins/memberships/1/holdings', body: { startedOn: '2027-01-01', days: 3 } },
+  { method: 'put', path: '/admins/membership-holdings/1/release' },
+  { method: 'get', path: '/admins/payments/search' },
+  { method: 'get', path: '/admins/payments/1' },
+  { method: 'post', path: '/admins/payments/1/refund', body: { reason: '침입' } },
+  { method: 'get', path: '/admins/settings' },
+  { method: 'put', path: '/admins/settings', body: { cancelDeadlineHours: 1 } },
+  { method: 'get', path: '/admins/attendance-qr' },
 ];
 
 /** 로그인만 하면 되는(관리자·강사 공통) API — 로그인하지 않으면 401인지만 확인한다 */
@@ -103,6 +115,8 @@ const SIGNED_IN: Endpoint[] = [
   { method: 'delete', path: '/admins/instructors/me/photo' },
   { method: 'get', path: '/admins/class-sessions?from=2027-01-04&to=2027-01-10' },
   { method: 'get', path: '/admins/class-sessions/1' },
+  { method: 'get', path: '/admins/class-sessions/1/roster' },
+  { method: 'put', path: '/admins/reservations/1/attendance', body: { status: 'attended' } },
 ];
 
 describe('권한 경계 (e2e)', () => {
