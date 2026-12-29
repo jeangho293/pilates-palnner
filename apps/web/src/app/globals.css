@@ -1,26 +1,90 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * 고객 웹 디자인 시스템 (issue-board 디자인 시스템 · 고객 웹페이지 · approved)
+ * 색·글꼴·모서리 값은 여기서만 정의하고, 화면은 이 토큰(bg-brand, text-ink …)만 쓴다.
+ *
+ * 사용 규칙
+ * - 흰 글씨 버튼 바탕은 brand-strong(#9A676D, 대비 4.63:1), 눌림은 brand-press(#8F5F65).
+ *   brand(#B7868B)는 흰 글씨 대비가 3.09:1이라 배경 강조·장식·큰 글씨에만 쓴다.
+ * - 세리프(font-serif)는 랜딩·섹션 큰 제목에만. 나머지 제목·본문은 font-sans.
+ * - 주요 버튼은 높이 48 알약형(rounded-full), 카드는 rounded-card(16).
+ * - 상태는 색만으로 구분하지 않는다 — 항상 글자(마감·취소됨 등)를 함께 쓴다.
+ */
+@theme {
+  --color-brand: #b7868b;
+  --color-brand-strong: #9a676d;
+  --color-brand-press: #8f5f65;
+  --color-brand-soft: #f6eeef;
+  --color-sub: #7e9481;
+  --color-sub-soft: #eef2ee;
+
+  --color-bg: #fbf8f7;
+  --color-surface: #ffffff;
+  --color-surface-2: #f4edec;
+  --color-line: #eadfde;
+  --color-ink: #3a2e31;
+  --color-muted: #7a6a6e;
+
+  --color-success: #557d5d;
+  --color-warning: #b9853a;
+  --color-danger: #b5524a;
+  --color-info: #6d7f96;
+
+  --font-sans: Pretendard, -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Segoe UI", sans-serif;
+  --font-serif: "Noto Serif KR", "Nanum Myeongjo", AppleMyungjo, serif;
+
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-card: 16px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+html {
+  -webkit-text-size-adjust: 100%;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-bg);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* 공통 조합 — 화면마다 같은 모양을 쓰도록 (Tailwind v4 @utility: 서로 @apply로 조합할 수 있다) */
+@utility btn {
+  @apply inline-flex h-12 items-center justify-center gap-2 rounded-full px-6 text-[15px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+}
+@utility btn-primary {
+  @apply btn bg-brand-strong text-white hover:bg-brand-press;
+}
+@utility btn-outline {
+  @apply btn border border-line bg-surface text-ink hover:bg-surface-2;
+}
+@utility btn-sm {
+  @apply h-9 px-4 text-sm;
+}
+@utility card {
+  @apply rounded-card border border-line bg-surface;
+}
+@utility chip {
+  @apply inline-flex h-9 items-center rounded-full border border-line bg-surface px-4 text-sm text-ink transition-colors;
+}
+@utility chip-active {
+  @apply border-brand-strong bg-brand-strong text-white;
+}
+@utility badge {
+  @apply inline-flex items-center rounded-full bg-surface-2 px-2.5 py-0.5 text-xs text-muted;
+}
+@utility input {
+  @apply h-12 w-full rounded-md border border-line bg-surface px-4 text-[15px] outline-none focus:border-brand-strong aria-invalid:border-danger;
+}
+@utility label {
+  @apply text-sm font-semibold;
+}
+@utility field-error {
+  @apply text-xs text-danger;
+}
+@utility container-page {
+  @apply mx-auto w-full max-w-[1120px] px-4 md:px-8;
 }
