@@ -176,6 +176,19 @@ describe('고객 웹 API (e2e)', () => {
       const res = await ctx.http().get('/customers/me/consultations/current').set(bearer(b)).expect(200);
       expect(res.body.data.consultation).toBeNull();
     });
+
+    it('신청 시각(createdAt)은 실제 신청한 순간이다 — DB 시간대와 서버 시간대가 달라도 어긋나지 않는다', async () => {
+      const token = await readyCustomer('created-at-customer');
+      const before = Date.now();
+      await apply(token).expect(201);
+      const after = Date.now();
+
+      const res = await ctx.http().get('/customers/me/consultations/current').set(bearer(token)).expect(200);
+      const createdAt = new Date(res.body.data.consultation.createdAt).getTime();
+      // DB는 초 이하를 잘라 저장할 수 있으니 1초 여유
+      expect(createdAt).toBeGreaterThanOrEqual(before - 1000);
+      expect(createdAt).toBeLessThanOrEqual(after + 1000);
+    });
   });
 
   describe('권한 경계 (PLW-21)', () => {
