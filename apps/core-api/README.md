@@ -1,98 +1,101 @@
-<p align="center">
-  <a href="http://nestjs.com/" target="blank"><img src="https://nestjs.com/img/logo-small.svg" width="120" alt="Nest Logo" /></a>
-</p>
+# core-api
 
-[circleci-image]: https://img.shields.io/circleci/build/github/nestjs/nest/master?token=abc123def456
-[circleci-url]: https://circleci.com/gh/nestjs/nest
+필라테스 플래너의 백엔드 API (NestJS 11 · TypeORM · MySQL). 백오피스(`apps/back-office`)와 고객 웹(`apps/web`)이 함께 쓴다.
 
-  <p align="center">A progressive <a href="http://nodejs.org" target="_blank">Node.js</a> framework for building efficient and scalable server-side applications.</p>
-    <p align="center">
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/v/@nestjs/core.svg" alt="NPM Version" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/l/@nestjs/core.svg" alt="Package License" /></a>
-<a href="https://www.npmjs.com/~nestjscore" target="_blank"><img src="https://img.shields.io/npm/dm/@nestjs/common.svg" alt="NPM Downloads" /></a>
-<a href="https://circleci.com/gh/nestjs/nest" target="_blank"><img src="https://img.shields.io/circleci/build/github/nestjs/nest/master" alt="CircleCI" /></a>
-<a href="https://discord.gg/G7Qnnhy" target="_blank"><img src="https://img.shields.io/badge/discord-online-brightgreen.svg" alt="Discord"/></a>
-<a href="https://opencollective.com/nest#backer" target="_blank"><img src="https://opencollective.com/nest/backers/badge.svg" alt="Backers on Open Collective" /></a>
-<a href="https://opencollective.com/nest#sponsor" target="_blank"><img src="https://opencollective.com/nest/sponsors/badge.svg" alt="Sponsors on Open Collective" /></a>
-  <a href="https://paypal.me/kamilmysliwiec" target="_blank"><img src="https://img.shields.io/badge/Donate-PayPal-ff3f59.svg" alt="Donate us"/></a>
-    <a href="https://opencollective.com/nest#sponsor"  target="_blank"><img src="https://img.shields.io/badge/Support%20us-Open%20Collective-41B883.svg" alt="Support us"></a>
-  <a href="https://twitter.com/nestframework" target="_blank"><img src="https://img.shields.io/twitter/follow/nestframework.svg?style=social&label=Follow" alt="Follow us on Twitter"></a>
-</p>
-  <!--[![Backers on Open Collective](https://opencollective.com/nest/backers/badge.svg)](https://opencollective.com/nest#backer)
-  [![Sponsors on Open Collective](https://opencollective.com/nest/sponsors/badge.svg)](https://opencollective.com/nest#sponsor)-->
+## 처음 실행하기
 
-## Description
-
-[Nest](https://github.com/nestjs/nest) framework TypeScript starter repository.
-
-## Project setup
+1. MySQL 8을 띄우고 DB를 만든다 (`utf8mb4`).
+2. `.env.example`을 복사해 `.env.local`을 만들고 값을 채운다. `JWT_SECRET`은 아무 긴 문자열이면 된다.
+3. 스키마를 만들고 데모 데이터를 넣는다.
 
 ```bash
-$ pnpm install
+pnpm --filter core-api migration:run   # 테이블 생성 (빈 DB에서 한 번에)
+pnpm --filter core-api seed            # 데모 계정·강사 프로필·고객
+pnpm --filter core-api dev             # http://localhost:3000
 ```
 
-## Compile and run the project
+환경 파일은 `NODE_ENV`에 따라 `.env.${NODE_ENV}`를 읽는다 (기본 `local`). `.env.*`는 git에 올리지 않는다.
+
+## 데모 계정
+
+`pnpm --filter core-api seed`로 들어가는 계정이다. 비밀번호를 따로 적지 않은 계정은 `pilates1234!`.
+
+| 용도 | 이메일 | 비밀번호 | 상태 |
+| --- | --- | --- | --- |
+| 관리자 (원장) | `admin@pilates.dev` | `admin1234!` | 활성 |
+| 관리자 (실장) | `manager@pilates.dev` | `pilates1234!` | 활성 |
+| 강사 (공개 프로필) | `sujin@pilates.dev` | `sujin1234!` | 활성 |
+| 강사 (공개) | `yuna@pilates.dev` · `seoyun@pilates.dev` · `doyun@pilates.dev` | `pilates1234!` | 활성 |
+| 강사 (비공개) | `jimin@pilates.dev` · `garam@pilates.dev` | `pilates1234!` | 활성 |
+| 준비 상태 (첫 로그인 전) | `haneul@pilates.dev` | `haneul1234!` | 준비 → 첫 로그인 때 활성 |
+| 퇴사 강사 | `minji@pilates.dev` | `minji1234!` | 퇴사 (로그인 거부) |
+
+예시 고객 36명도 함께 들어간다 (이번 주 가입 6명, 휴대폰 번호 미입력 3명). 휴대폰 번호 `010-1234-5678`(김하나)로 검색을 시험할 수 있다.
+
+시드는 이미 있는 직원(이메일)·강사 프로필·고객(카카오 ID)을 건너뛰므로 여러 번 실행해도 중복되지 않고 기존 데이터를 바꾸지 않는다.
+
+## 마이그레이션
+
+스키마는 `src/databases/migrations`의 마이그레이션으로만 바꾼다. `synchronize`는 꺼 두었다
+(컬럼 타입이 바뀌면 컬럼을 지웠다 다시 만들어 데이터를 잃기 때문).
 
 ```bash
-# development
-$ pnpm run start
-
-# watch mode
-$ pnpm run start:dev
-
-# production mode
-$ pnpm run start:prod
+pnpm --filter core-api migration:generate src/databases/migrations/<이름>  # 엔티티와 DB의 차이로 생성
+pnpm --filter core-api migration:run      # 적용
+pnpm --filter core-api migration:revert   # 마지막 하나 되돌리기
+pnpm --filter core-api migration:show     # 적용 여부 확인
 ```
 
-## Run tests
+CLI와 시드는 실행 중인 dev 서버(`dist`)를 건드리지 않도록 `dist-cli`로 따로 빌드해 실행한다.
+
+### synchronize로 이미 만든 DB를 이어 쓰는 경우
+
+마이그레이션 도입 전에 `synchronize`로 테이블이 만들어진 DB는 기준 마이그레이션(`Init`)을 실행된 것으로만 기록한 뒤
+나머지를 적용한다.
+
+```sql
+CREATE TABLE IF NOT EXISTS `migrations` (
+  `id` int NOT NULL AUTO_INCREMENT, `timestamp` bigint NOT NULL, `name` varchar(255) NOT NULL, PRIMARY KEY (`id`)
+) ENGINE=InnoDB;
+INSERT INTO `migrations` (`timestamp`, `name`) VALUES (1798505831289, 'Init1798505831289');
+```
+
+그다음 `pnpm --filter core-api migration:run`. 적용 전에 `migration:generate`로 만든 차이가 비어 있는지(또는 새 마이그레이션 내용만 나오는지) 확인하면 안전하다.
+
+## 테스트
+
+e2e 테스트는 테스트용 DB에서만 돈다. `.env.local`을 복사해 `.env.test`를 만들고 `MYSQL_DATABASE`를 `_test`로 끝나는 이름으로 바꾼다
+(예: `plates_planner_test`). 이름이 `_test`로 끝나지 않으면 테스트가 시작되지 않는다.
 
 ```bash
-# unit tests
-$ pnpm run test
-
-# e2e tests
-$ pnpm run test:e2e
-
-# test coverage
-$ pnpm run test:cov
+pnpm --filter core-api test:e2e
 ```
 
-## Deployment
+테스트 시작 때 테스트 DB를 새로 만들고, 마이그레이션을 처음부터 적용한 뒤, 테스트 파일마다 데모 데이터를 다시 넣는다.
 
-When you're ready to deploy your NestJS application to production, there are some key steps you can take to ensure it runs as efficiently as possible. Check out the [deployment documentation](https://docs.nestjs.com/deployment) for more information.
+| 파일 | 다루는 것 |
+| --- | --- |
+| `test/auth.e2e-spec.ts` | 로그인 성공·실패·퇴사 거부·첫 로그인 활성화, 비밀번호 해시, 1일 후 만료(시간 조작) |
+| `test/staff.e2e-spec.ts` | 직원 검색·필터·정렬, 생성(중복 409·트랜잭션), 이름 수정·퇴사·복귀·비밀번호 재설정 |
+| `test/instructor.e2e-spec.ts` | 강사 프로필 목록·수정·공개 전환, 내 강사 프로필, 사진 업로드 |
+| `test/customer.e2e-spec.ts` | 고객 검색(번호 뒷자리·이름)·번호 가림·이번 주 가입·상세 |
+| `test/account.e2e-spec.ts` | 내 이름·비밀번호 변경 |
+| `test/home.e2e-spec.ts` | 역할별 홈 요약 |
+| `test/permission.e2e-spec.ts` | 강사로 관리자 API 접근 403, 로그인 없이 401 (목록 기반) |
 
-If you are looking for a cloud-based platform to deploy your NestJS application, check out [Mau](https://mau.nestjs.com), our official platform for deploying NestJS applications on AWS. Mau makes deployment straightforward and fast, requiring just a few simple steps:
+## API 요약
 
-```bash
-$ pnpm install -g @nestjs/mau
-$ mau deploy
-```
+모든 응답은 `{ data: ... }`로 감싼다. 오류는 `{ data: { code, message } }`.
 
-With Mau, you can deploy your application in just a few clicks, allowing you to focus on building features rather than managing infrastructure.
+| 영역 | 엔드포인트 | 권한 |
+| --- | --- | --- |
+| 인증 | `POST /admins/auth/login`, `GET /admins/auth/me` | - / 로그인 |
+| 내 정보 | `PUT /admins/staffs/me/name`, `PUT /admins/staffs/me/password` | 관리자·강사 |
+| 홈 | `GET /admins/home/summary` (역할별 응답) | 관리자·강사 |
+| 직원 | `GET /admins/staffs/search`, `GET /admins/staffs/:id`, `POST /admins/staffs`, `PUT /admins/staffs/:id/name·exit·reinstate·password` | 관리자 |
+| 강사 프로필 | `GET /admins/instructors/search`, `GET·PUT /admins/instructors/:id`, `PUT /admins/instructors/:id/public`, `POST·DELETE /admins/instructors/:id/photo` | 관리자 |
+| 내 강사 프로필 | `GET·PUT /admins/instructors/me`, `POST·DELETE /admins/instructors/me/photo` | 강사 |
+| 고객 | `GET /admins/customers/search`, `GET /admins/customers/:id`, `GET /admins/customers/:id/phone` | 관리자 |
 
-## Resources
-
-Check out a few resources that may come in handy when working with NestJS:
-
-- Visit the [NestJS Documentation](https://docs.nestjs.com) to learn more about the framework.
-- For questions and support, please visit our [Discord channel](https://discord.gg/G7Qnnhy).
-- To dive deeper and get more hands-on experience, check out our official video [courses](https://courses.nestjs.com/).
-- Deploy your application to AWS with the help of [NestJS Mau](https://mau.nestjs.com) in just a few clicks.
-- Visualize your application graph and interact with the NestJS application in real-time using [NestJS Devtools](https://devtools.nestjs.com).
-- Need help with your project (part-time to full-time)? Check out our official [enterprise support](https://enterprise.nestjs.com).
-- To stay in the loop and get updates, follow us on [X](https://x.com/nestframework) and [LinkedIn](https://linkedin.com/company/nestjs).
-- Looking for a job, or have a job to offer? Check out our official [Jobs board](https://jobs.nestjs.com).
-
-## Support
-
-Nest is an MIT-licensed open source project. It can grow thanks to the sponsors and support by the amazing backers. If you'd like to join them, please [read more here](https://docs.nestjs.com/support).
-
-## Stay in touch
-
-- Author - [Kamil Myśliwiec](https://twitter.com/kammysliwiec)
-- Website - [https://nestjs.com](https://nestjs.com/)
-- Twitter - [@nestframework](https://twitter.com/nestframework)
-
-## License
-
-Nest is [MIT licensed](https://github.com/nestjs/nest/blob/master/LICENSE).
+로그인은 JWT(발급 후 1일 고정 만료)이고, 요청마다 직원 상태를 확인해 퇴사한 직원의 기존 로그인을 끊는다.
+업로드한 사진은 `uploads/`에 저장되고 `/uploads/...`로 제공된다 (`libs/storage`의 `FileStorage`를 바꾸면 S3 등으로 교체 가능).

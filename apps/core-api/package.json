@@ -17,14 +17,16 @@
     "test:watch": "jest --watch",
     "test:cov": "jest --coverage",
     "test:debug": "node --inspect-brk -r tsconfig-paths/register -r ts-node/register node_modules/.bin/jest --runInBand",
-    "test:e2e": "jest --config ./test/jest-e2e.json",
+    "test:e2e": "NODE_ENV=test jest --config ./test/jest-e2e.json --runInBand",
     "dev": "nest start --watch",
     "lint:fix": "eslint \"{src,test}/**/*.ts\" --fix",
-    "typeorm": "nest build && typeorm -d dist/databases/typeorm/data-source.js",
+    "typeorm": "pnpm build:cli && typeorm -d dist-cli/databases/typeorm/data-source.js",
     "migration:generate": "pnpm typeorm migration:generate",
     "migration:run": "pnpm typeorm migration:run",
     "migration:revert": "pnpm typeorm migration:revert",
-    "migration:show": "pnpm typeorm migration:show"
+    "migration:show": "pnpm typeorm migration:show",
+    "build:cli": "nest build --path tsconfig.cli.json",
+    "seed": "pnpm build:cli && node dist-cli/databases/seeds/run-seed.js"
   },
   "dependencies": {
     "@nestjs/common": "^11.0.1",

@@ -1,2 +1,4 @@
 # 로컬 파일 저장소 (LocalFileStorage)
 uploads/
+# 마이그레이션·시드 CLI 빌드 결과
+dist-cli/

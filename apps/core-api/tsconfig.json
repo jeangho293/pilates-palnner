@@ -29,5 +29,6 @@
       "@configs": ["./src/configs"],
       "@middlewares": ["./src/middlewares"]
     }
-  }
+  },
+  "exclude": ["node_modules", "dist", "dist-cli"]
 }
