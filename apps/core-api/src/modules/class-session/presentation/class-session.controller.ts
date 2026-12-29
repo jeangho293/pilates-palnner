@@ -83,10 +83,12 @@ export class ClassSessionController {
     const { reason } = body;
 
     // 2. Get context
+    const staff = this.context.get<Staff>(ContextKey.STAFF);
+
     // 3. Get result
-    await this.classSessionService.cancel({ id, reason });
+    const data = await this.classSessionService.cancel({ staff, id, reason });
 
     // 4. Send response
-    return { data: {} };
+    return { data };
   }
 }

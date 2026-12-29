@@ -9,6 +9,11 @@ import { MembershipProduct } from '@modules/membership-product/domain/membership
 import { Consultation } from '@modules/consultation/domain/consultation.entity';
 import { ConsultationNote } from '@modules/consultation/domain/consultation-note.entity';
 import { ConsultationStageHistory } from '@modules/consultation/domain/consultation-stage-history.entity';
+import { MembershipHolding } from '@modules/member/domain/membership-holding.entity';
+import { CenterSetting } from '@modules/center-setting/domain/center-setting.entity';
+import { Reservation } from '@modules/reservation/domain/reservation.entity';
+import { AttendanceCorrection } from '@modules/reservation/domain/attendance-correction.entity';
+import { Payment } from '@modules/payment/domain/payment.entity';
 
 export default [
   Staff,
@@ -22,4 +27,9 @@ export default [
   Consultation,
   ConsultationNote,
   ConsultationStageHistory,
+  MembershipHolding,
+  CenterSetting,
+  Reservation,
+  AttendanceCorrection,
+  Payment,
 ];

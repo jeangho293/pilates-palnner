@@ -1,4 +1,5 @@
 import { DddBaseAggregate } from '@libs/ddd';
+import dayjs from 'dayjs';
 import { ClassType } from '@libs/enums';
 import type { CalendarDate } from '@libs/types';
 import { Column, Entity, Index, JoinColumn, ManyToOne, PrimaryGeneratedColumn } from 'typeorm';
@@ -12,6 +13,7 @@ export enum MembershipStatus {
   HOLDING = 'holding',
   EXPIRED = 'expired',
   EXHAUSTED = 'exhausted',
+  REFUNDED = 'refunded',
 }
 
 export enum PaymentMethod {
@@ -85,6 +87,9 @@ export class Membership extends DddBaseAggregate {
   @JoinColumn({ name: 'issuedById' })
   issuedBy?: Staff;
 
+  @Column({ type: 'varchar', length: 30, nullable: true, comment: '환불로 정리된 시각 (YYYY-MM-DD HH:mm:ss)' })
+  refundedOn?: CalendarDate | null;
+
   private constructor(args: Ctor) {
     super();
 
@@ -109,10 +114,14 @@ export class Membership extends DddBaseAggregate {
   }
 
   /**
-   * 오늘 기준 상태. 만료일이 지났으면 만료, 잔여 0이면 소진.
+   * 오늘 기준 상태. 환불 > 홀딩(오늘이 홀딩 기간) > 만료(만료일 경과) > 소진(잔여 0) > 사용 중.
    */
-  currentStatus(today: CalendarDate) {
-    if (this.status === MembershipStatus.HOLDING) {
+  currentStatus(today: CalendarDate, isHolding = false) {
+    if (this.status === MembershipStatus.REFUNDED) {
+      return MembershipStatus.REFUNDED;
+    }
+
+    if (isHolding || this.status === MembershipStatus.HOLDING) {
       return MembershipStatus.HOLDING;
     }
 
@@ -145,5 +154,39 @@ export class Membership extends DddBaseAggregate {
     }
 
     return { before, after };
+  }
+
+  /** 예약으로 1회 차감 */
+  deduct() {
+    if (this.remainingCount <= 0) {
+      throw new MembershipInvalidAdjustmentException({ before: this.remainingCount, delta: -1 });
+    }
+
+    this.remainingCount -= 1;
+    if (this.remainingCount === 0 && this.status === MembershipStatus.ACTIVE) {
+      this.status = MembershipStatus.EXHAUSTED;
+    }
+  }
+
+  /** 예약 취소로 1회 복구 */
+  restore() {
+    this.remainingCount += 1;
+    if (this.status === MembershipStatus.EXHAUSTED) {
+      this.status = MembershipStatus.ACTIVE;
+    }
+  }
+
+  /** 홀딩으로 만료일을 늦추거나(+) 조기 해제로 앞당긴다(-) */
+  shiftExpiry(days: number) {
+    this.expiredOn = dayjs(this.expiredOn).add(days, 'day').format('YYYY-MM-DD') as CalendarDate;
+  }
+
+  isRefunded() {
+    return this.status === MembershipStatus.REFUNDED;
+  }
+
+  refund(now: CalendarDate) {
+    this.status = MembershipStatus.REFUNDED;
+    this.refundedOn = now;
   }
 }

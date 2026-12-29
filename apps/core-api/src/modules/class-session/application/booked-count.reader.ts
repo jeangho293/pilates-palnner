@@ -3,7 +3,7 @@ import { InjectEntityManager } from '@nestjs/typeorm';
 import { EntityManager } from 'typeorm';
 
 /**
- * 수업 일정별 배정 인원. MVP2에서는 상담 CRM의 체험 배정 수(이탈 제외)를 센다 (예약은 MVP3).
+ * 수업 일정별 배정 인원 = 예약(예약됨·출석·결석) + 상담 CRM 체험 배정(이탈 제외).
  * 상담 모듈이 시간표 모듈을 쓰므로, 순환 의존을 피하려고 테이블을 직접 집계한다.
  */
 @Injectable()
@@ -29,6 +29,21 @@ export class BookedCountReader {
 
     for (const row of rows) {
       counts.set(Number(row.sessionId), Number(row.booked));
+    }
+
+    const reserved = await this.entityManager
+      .createQueryBuilder()
+      .select('r.classSessionId', 'sessionId')
+      .addSelect('COUNT(*)', 'booked')
+      .from('reservation', 'r')
+      .where('r.classSessionId IN (:...sessionIds)', { sessionIds })
+      .andWhere('r.status IN (:...statuses)', { statuses: ['reserved', 'attended', 'absent'] })
+      .groupBy('r.classSessionId')
+      .getRawMany<{ sessionId: number; booked: string }>();
+
+    for (const row of reserved) {
+      const id = Number(row.sessionId);
+      counts.set(id, (counts.get(id) ?? 0) + Number(row.booked));
     }
 
     return counts;

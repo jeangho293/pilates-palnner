@@ -54,7 +54,9 @@ export class MemberRepository extends DddRepository<Member> {
     if (conditions.status) {
       query.andWhere(
         `(CASE WHEN current.id IS NULL THEN NULL
-               WHEN current.status = 'holding' THEN 'holding'
+               WHEN current.status = 'refunded' THEN 'refunded'
+               WHEN EXISTS (SELECT 1 FROM membership_holding h WHERE h.membershipId = current.id AND h.status = 'holding'
+                             AND h.startedOn <= :today AND h.endedOn >= :today) THEN 'holding'
                WHEN current.expiredOn < :today THEN 'expired'
                WHEN current.remainingCount = 0 THEN 'exhausted'
                ELSE 'active' END) = :status`,
@@ -75,6 +77,41 @@ export class MemberRepository extends DddRepository<Member> {
       .getMany();
 
     return [members, total] as const;
+  }
+
+  /** 회원의 다가오는 '예약됨' 예약 (예약 모듈과의 순환 의존을 피해 테이블을 직접 읽는다) */
+  async findUpcomingReservations(memberId: number, now: string) {
+    const rows = await this.entityManager.query<
+      { id: number; sessionId: number; title: string; startedOn: string; instructorName: string }[]
+    >(
+      `SELECT r.id, s.id AS sessionId, s.title, s.startedOn, i.name AS instructorName
+         FROM reservation r JOIN class_session s ON s.id = r.classSessionId JOIN instructor i ON i.id = s.instructorId
+        WHERE r.memberId = ? AND r.status = 'reserved' AND s.startedOn >= ?
+        ORDER BY s.startedOn ASC LIMIT 20`,
+      [memberId, now]
+    );
+
+    return rows.map((row) => ({ ...row, id: Number(row.id), sessionId: Number(row.sessionId) }));
+  }
+
+  /** 회원권별 결제 id (결제 모듈과의 순환 의존을 피해 테이블을 직접 읽는다) */
+  async findPaymentIds(membershipIds: number[]) {
+    const map = new Map<number, number>();
+
+    if (!membershipIds.length) {
+      return map;
+    }
+
+    const rows = await this.entityManager.query<{ id: number; membershipId: number }[]>(
+      'SELECT id, membershipId FROM payment WHERE membershipId IN (?) ORDER BY id DESC',
+      [membershipIds]
+    );
+
+    for (const row of rows) {
+      if (!map.has(Number(row.membershipId))) map.set(Number(row.membershipId), Number(row.id));
+    }
+
+    return map;
   }
 }
 

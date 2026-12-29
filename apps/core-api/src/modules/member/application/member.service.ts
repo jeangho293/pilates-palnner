@@ -12,12 +12,22 @@ import { MembershipProductNotOnSaleException } from '@modules/membership-product
 import { Member } from '../domain/member.entity';
 import { Membership, MembershipStatus } from '../domain/membership.entity';
 import { MembershipAdjustment } from '../domain/membership-adjustment.entity';
-import { MemberNotFoundException, MembershipNotFoundException } from '../domain/exception';
+import {
+  HoldingHasReservationsException,
+  HoldingInvalidException,
+  HoldingNotFoundException,
+  HoldingNotReleasableException,
+  HoldingOverlapException,
+  MemberNotFoundException,
+  MembershipNotFoundException,
+} from '../domain/exception';
 import {
   MemberRepository,
   MembershipAdjustmentRepository,
   MembershipRepository,
 } from '../infrastructure/member.repository';
+import { MembershipHoldingRepository } from '../infrastructure/membership-holding.repository';
+import { HOLDING_MAX_DAYS, MembershipHolding, MembershipHoldingStatus } from '../domain/membership-holding.entity';
 
 export interface EnrollArgs {
   staff: Staff;
@@ -37,6 +47,7 @@ export class MemberService extends DddService {
     private readonly membershipRepository: MembershipRepository,
     private readonly membershipAdjustmentRepository: MembershipAdjustmentRepository,
     private readonly membershipProductService: MembershipProductService,
+    private readonly holdingRepository: MembershipHoldingRepository,
     private readonly staffRepository: StaffRepository
   ) {
     super();
@@ -87,6 +98,7 @@ export class MemberService extends DddService {
     const now = today();
     const [members, total] = await this.memberRepository.search({ keyword, status, today: now }, options);
     const memberships = await this.membershipRepository.find({ memberIds: members.map((member) => member.id) });
+    const holdingIds = await this.holdingMembershipIds(memberships, now);
     const currentOf = new Map<number, Membership>();
 
     for (const membership of memberships) {
@@ -101,7 +113,7 @@ export class MemberService extends DddService {
         name: member.name,
         phoneNumberMasked: member.maskedPhoneNumber,
         registeredOn: member.registeredOn,
-        currentMembership: this.toMembershipSummary(currentOf.get(member.id), now),
+        currentMembership: this.toMembershipSummary(currentOf.get(member.id), now, holdingIds),
       })),
       total,
     };
@@ -114,9 +126,20 @@ export class MemberService extends DddService {
     const adjustments = await this.membershipAdjustmentRepository.find({
       membershipIds: memberships.map((membership) => membership.id),
     });
+    const holdings = await this.holdingRepository.find({
+      membershipIds: memberships.map((membership) => membership.id),
+    });
+    const holdingIds = new Set(
+      holdings.filter((holding) => holding.covers(now)).map((holding) => holding.membershipId)
+    );
+    const [upcomingReservations, payments] = await Promise.all([
+      this.memberRepository.findUpcomingReservations(member.id, today('YYYY-MM-DD HH:mm:ss')),
+      this.memberRepository.findPaymentIds(memberships.map((membership) => membership.id)),
+    ]);
     const staffIds = [
       ...new Set([
         ...adjustments.map((adjustment) => adjustment.adjustedById),
+        ...holdings.map((holding) => holding.createdById),
         ...memberships.map((membership) => membership.issuedById).filter((staffId): staffId is number => !!staffId),
       ]),
     ];
@@ -132,8 +155,24 @@ export class MemberService extends DddService {
       registeredOn: member.registeredOn,
       customerId: member.customerId ?? null,
       sourceConsultationId: member.sourceConsultationId ?? null,
+      upcomingReservations,
       memberships: memberships.map((membership) => ({
-        ...this.toMembershipSummary(membership, now),
+        ...this.toMembershipSummary(membership, now, holdingIds),
+        paymentId: payments.get(membership.id) ?? null,
+        refundedOn: membership.refundedOn ?? null,
+        holdings: holdings
+          .filter((holding) => holding.membershipId === membership.id)
+          .map((holding) => ({
+            id: holding.id,
+            startedOn: holding.startedOn,
+            endedOn: holding.endedOn,
+            days: holding.days,
+            status: holding.currentStatus(now),
+            reason: holding.reason ?? null,
+            createdBy: { id: holding.createdById, name: staffName.get(holding.createdById) ?? '-' },
+            releasedOn: holding.releasedOn ?? null,
+            createdAt: holding.createdAt,
+          })),
         paidAmount: membership.paidAmount,
         paymentMethod: membership.paymentMethod,
         issuedBy: membership.issuedById
@@ -190,7 +229,105 @@ export class MemberService extends DddService {
     return { remainingCount: after, status: membership.currentStatus(today()) };
   }
 
-  private toMembershipSummary(membership: Membership | undefined, now: CalendarDate) {
+  /**
+   * 회원권 홀딩 — 한 번에 1~30일, 오늘 이후 시작, 겹치는 홀딩·기간 안의 예약이 있으면 거부. 만료일을 일수만큼 늦춘다.
+   */
+  @Transactional()
+  async holdMembership({
+    staff,
+    id,
+    startedOn,
+    days,
+    reason,
+  }: {
+    staff: Staff;
+    id: number;
+    startedOn: string;
+    days: number;
+    reason?: string;
+  }) {
+    const [membership] = await this.membershipRepository.find({ ids: [id] });
+
+    if (!membership) {
+      throw new MembershipNotFoundException({ id });
+    }
+
+    const now = today();
+    const status = membership.currentStatus(now);
+
+    if (status === MembershipStatus.REFUNDED || status === MembershipStatus.EXPIRED) {
+      throw new HoldingInvalidException({ message: '환불·만료된 회원권은 홀딩할 수 없습니다.' });
+    }
+
+    if (!Number.isInteger(days) || days < 1 || days > HOLDING_MAX_DAYS) {
+      throw new HoldingInvalidException({ message: `홀딩은 한 번에 1~${HOLDING_MAX_DAYS}일까지 할 수 있습니다.` });
+    }
+
+    if (startedOn < now) {
+      throw new HoldingInvalidException({ message: '홀딩 시작일은 오늘 이후여야 합니다.' });
+    }
+
+    const holding = MembershipHolding.of({ membershipId: id, startedOn, days, reason, createdById: staff.id });
+    const existing = await this.holdingRepository.find({ membershipIds: [id] });
+
+    if (existing.some((other) => other.overlaps(holding.startedOn, holding.endedOn))) {
+      throw new HoldingOverlapException();
+    }
+
+    const reserved = await this.holdingRepository.countReservedInPeriod(id, holding.startedOn, holding.endedOn);
+
+    if (reserved > 0) {
+      throw new HoldingHasReservationsException({ count: reserved });
+    }
+
+    membership.shiftExpiry(days);
+
+    await this.holdingRepository.save([holding]);
+    await this.membershipRepository.save([membership]);
+
+    return { id: holding.id, expiredOn: membership.expiredOn };
+  }
+
+  /** 홀딩 조기 해제 — 쓰지 않은 일수만큼 만료일을 앞당긴다 */
+  @Transactional()
+  async releaseHolding({ staff, holdingId }: { staff: Staff; holdingId: number }) {
+    const [holding] = await this.holdingRepository.find({ ids: [holdingId] });
+
+    if (!holding) {
+      throw new HoldingNotFoundException({ id: holdingId });
+    }
+
+    const now = today();
+
+    if (holding.currentStatus(now) !== MembershipHoldingStatus.HOLDING) {
+      throw new HoldingNotReleasableException();
+    }
+
+    const [membership] = await this.membershipRepository.find({ ids: [holding.membershipId] });
+    const unusedDays = holding.release({ today: now, staffId: staff.id });
+
+    membership.shiftExpiry(-unusedDays);
+
+    await this.holdingRepository.save([holding]);
+    await this.membershipRepository.save([membership]);
+
+    return { expiredOn: membership.expiredOn, returnedDays: unusedDays };
+  }
+
+  /** 오늘 홀딩 중인 회원권 id */
+  private async holdingMembershipIds(memberships: Membership[], now: CalendarDate) {
+    const holdings = await this.holdingRepository.find({
+      membershipIds: memberships.map((membership) => membership.id),
+    });
+
+    return new Set(holdings.filter((holding) => holding.covers(now)).map((holding) => holding.membershipId));
+  }
+
+  private toMembershipSummary(
+    membership: Membership | undefined,
+    now: CalendarDate,
+    holdingIds: Set<number> = new Set()
+  ) {
     if (!membership) {
       return null;
     }
@@ -203,7 +340,7 @@ export class MemberService extends DddService {
       remainingCount: membership.remainingCount,
       startedOn: membership.startedOn,
       expiredOn: membership.expiredOn,
-      status: membership.currentStatus(now),
+      status: membership.currentStatus(now, holdingIds.has(membership.id)),
     };
   }
 

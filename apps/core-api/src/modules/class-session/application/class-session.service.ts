@@ -23,6 +23,7 @@ import {
 import { ClassSessionRepository } from '../infrastructure/class-session.repository';
 import { ClassSessionCreateDto, ClassSessionQueryDto, ClassSessionResponse } from '../presentation/dto';
 import { BookedCountReader } from './booked-count.reader';
+import { SessionReservationCleaner } from './session-reservation-cleaner';
 
 const WEEKDAY_LABEL = ['일', '월', '화', '수', '목', '금', '토'];
 const MAX_RANGE_DAYS = 62;
@@ -33,7 +34,8 @@ export class ClassSessionService extends DddService {
     private readonly classSessionRepository: ClassSessionRepository,
     private readonly instructorRepository: InstructorRepository,
     private readonly staffRepository: StaffRepository,
-    private readonly bookedCountReader: BookedCountReader
+    private readonly bookedCountReader: BookedCountReader,
+    private readonly sessionReservationCleaner: SessionReservationCleaner
   ) {
     super();
   }
@@ -132,12 +134,24 @@ export class ClassSessionService extends DddService {
     await this.classSessionRepository.save([session]);
   }
 
-  async cancel({ id, reason }: { id: number; reason: string }) {
+  /**
+   * 수업 취소 — 예약됨 예약을 모두 취소하고 회원권 횟수를 돌려준다 (한 트랜잭션).
+   */
+  @Transactional()
+  async cancel({ staff, id, reason }: { staff: Staff; id: number; reason: string }) {
     const session = await this.getSession(id);
+    const now = today('YYYY-MM-DD HH:mm:ss');
 
-    session.cancel({ reason: reason.trim(), now: today('YYYY-MM-DD HH:mm:ss') });
+    session.cancel({ reason: reason.trim(), now });
 
     await this.classSessionRepository.save([session]);
+    const canceledReservations = await this.sessionReservationCleaner.cancelAll({
+      sessionId: id,
+      staffId: staff.id,
+      now,
+    });
+
+    return { canceledReservations };
   }
 
   /** 다른 화면(상담 카드 등)에 보여 줄 수업 요약. 없으면 null */

@@ -8,6 +8,10 @@ import { MembershipProductModule } from './membership-product/membership-product
 import { ClassSessionModule } from './class-session/class-session.module';
 import { MemberModule } from './member/member.module';
 import { ConsultationModule } from './consultation/consultation.module';
+import { CenterSettingModule } from './center-setting/center-setting.module';
+import { ReservationModule } from './reservation/reservation.module';
+import { PaymentModule } from './payment/payment.module';
+import { AttendanceModule } from './attendance/attendance.module';
 
 @Module({
   imports: [
@@ -20,6 +24,10 @@ import { ConsultationModule } from './consultation/consultation.module';
     ClassSessionModule,
     MemberModule,
     ConsultationModule,
+    CenterSettingModule,
+    ReservationModule,
+    PaymentModule,
+    AttendanceModule,
   ],
   exports: [StaffModule, InstructorModule, AuthModule, CustomerModule],
 })

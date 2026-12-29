@@ -9,6 +9,7 @@ import { StaffNotFoundException } from '@modules/staff/domain/exception';
 import { ClassSessionService } from '@modules/class-session/application/class-session.service';
 import { ClassSessionStatus } from '@modules/class-session/domain/class-session.entity';
 import { MemberService } from '@modules/member/application/member.service';
+import { PaymentService } from '@modules/payment/application/payment.service';
 import { Consultation, ConsultationChannel, ConsultationStage } from '../domain/consultation.entity';
 import { ConsultationNote } from '../domain/consultation-note.entity';
 import { ConsultationStageHistory } from '../domain/consultation-stage-history.entity';
@@ -36,7 +37,8 @@ export class ConsultationService extends DddService {
     private readonly historyRepository: ConsultationStageHistoryRepository,
     private readonly staffRepository: StaffRepository,
     private readonly classSessionService: ClassSessionService,
-    private readonly memberService: MemberService
+    private readonly memberService: MemberService,
+    private readonly paymentService: PaymentService
   ) {
     super();
   }
@@ -169,7 +171,7 @@ export class ConsultationService extends DddService {
     const from = consultation.moveTo({ stage, now: NOW(), dropReason });
 
     if (stage === ConsultationStage.ENROLLED && enrollment) {
-      const { member } = await this.memberService.enroll({
+      const { member, membership } = await this.memberService.enroll({
         staff,
         customerId: consultation.customerId,
         name: consultation.name,
@@ -178,6 +180,7 @@ export class ConsultationService extends DddService {
         ...enrollment,
       });
       consultation.linkMember(member.id);
+      await this.paymentService.recordOnsite({ staff, membership });
     }
 
     await this.consultationRepository.save([consultation]);

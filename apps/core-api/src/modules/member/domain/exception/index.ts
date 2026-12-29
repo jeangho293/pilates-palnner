@@ -44,3 +44,5 @@ export class MembershipInvalidAdjustmentException extends DddException {
     });
   }
 }
+
+export * from './holding';

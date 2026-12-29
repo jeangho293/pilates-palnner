@@ -1,10 +1,10 @@
-import { Body, Controller, Get, Param, ParseIntPipe, Put, Query, UseGuards } from '@nestjs/common';
+import { Body, Controller, Get, Param, ParseIntPipe, Post, Put, Query, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '@libs/guards';
 import { Roles } from '@libs/decorators';
 import { Context, ContextKey } from '@libs/context';
 import { Staff, StaffRole } from '@modules/staff/domain/staff.entity';
 import { MemberService } from '../application/member.service';
-import { MemberMemoDto, MemberQueryDto, MembershipAdjustDto } from './dto';
+import { MemberMemoDto, MemberQueryDto, MembershipAdjustDto, MembershipHoldDto } from './dto';
 
 /**
  * 회원·회원권 (관리자 전용). 회원은 상담 CRM의 등록 완료 처리로 만들어진다.
@@ -65,6 +65,34 @@ export class MemberController {
 
     // 3. Get result
     const data = await this.memberService.adjustMembership({ staff, id, delta, reason });
+
+    // 4. Send response
+    return { data };
+  }
+
+  @Post('memberships/:id/holdings')
+  async hold(@Param('id', ParseIntPipe) id: number, @Body() body: MembershipHoldDto) {
+    // 1. Destructure body, params, query
+    const { startedOn, days, reason } = body;
+
+    // 2. Get context
+    const staff = this.context.get<Staff>(ContextKey.STAFF);
+
+    // 3. Get result
+    const data = await this.memberService.holdMembership({ staff, id, startedOn, days, reason });
+
+    // 4. Send response
+    return { data };
+  }
+
+  @Put('membership-holdings/:id/release')
+  async release(@Param('id', ParseIntPipe) id: number) {
+    // 1. Destructure body, params, query
+    // 2. Get context
+    const staff = this.context.get<Staff>(ContextKey.STAFF);
+
+    // 3. Get result
+    const data = await this.memberService.releaseHolding({ staff, holdingId: id });
 
     // 4. Send response
     return { data };
