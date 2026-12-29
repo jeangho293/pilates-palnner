@@ -3,7 +3,7 @@ import type { CalendarDate } from '@libs/types';
 import { StaffRole } from '@modules/staff/domain/staff.entity';
 
 /**
- * 포트폴리오 데모 데이터. 백오피스 mock seed(apps/back-office/src/mocks/seed.ts)와 같은 계정·고객을 만든다.
+ * 포트폴리오 데모 데이터 (README의 데모 계정 표와 같다). 고객은 고정 시드 난수로 만들어 매번 같은 이름·번호가 나온다.
  * 비밀번호를 정하지 않은 계정은 DEFAULT_PASSWORD를 쓴다.
  */
 export const DEFAULT_PASSWORD = 'pilates1234!';
