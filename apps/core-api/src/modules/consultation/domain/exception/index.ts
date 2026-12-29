@@ -80,3 +80,25 @@ export class ConsultationNotTrialScheduledException extends DddException {
     });
   }
 }
+
+export class ConsultationInProgressException extends DddException {
+  constructor() {
+    super({
+      statusCode: HttpStatus.CONFLICT,
+      errorCode: 'CONSULTATION_IN_PROGRESS',
+      clientMessage: '진행 중인 상담 신청이 있어요. 센터가 곧 연락드릴게요.',
+      serverMessage: '고객에게 진행 중(등록 완료·이탈 아님)인 상담 신청이 이미 있습니다.',
+    });
+  }
+}
+
+export class CustomerProfileRequiredException extends DddException {
+  constructor() {
+    super({
+      statusCode: HttpStatus.BAD_REQUEST,
+      errorCode: 'CUSTOMER_PROFILE_REQUIRED',
+      clientMessage: '휴대폰 번호와 개인정보 수집 동의를 먼저 확인해 주세요.',
+      serverMessage: '고객의 휴대폰 번호 또는 개인정보 동의가 없습니다.',
+    });
+  }
+}

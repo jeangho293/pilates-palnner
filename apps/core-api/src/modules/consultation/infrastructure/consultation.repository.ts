@@ -1,3 +1,4 @@
+import { Customer } from '@modules/customer/domain/customer.entity';
 import { DddRepository } from '@libs/ddd';
 import { Injectable } from '@nestjs/common';
 import { Brackets, In, Not } from 'typeorm';
@@ -17,6 +18,16 @@ export class ConsultationRepository extends DddRepository<Consultation> {
   }
 
   /** 보드에 올릴 카드 (최근 접수순) */
+  /** 고객의 상담 신청 (최근 것부터) */
+  async findByCustomer(customerId: number) {
+    return this.entityManager.find(this.entityClass, { where: { customerId }, order: { id: 'DESC' } });
+  }
+
+  /** 같은 고객의 동시 신청을 줄 세우려고 고객 행을 잠근다 (트랜잭션 안에서) */
+  async lockCustomer(customerId: number) {
+    await this.entityManager.findOne(Customer, { where: { id: customerId }, lock: { mode: 'pessimistic_write' } });
+  }
+
   async findForBoard(conditions: { keyword?: string; assigneeId?: number; channel?: ConsultationChannel }) {
     const query = this.createQueryBuilder('consultation').orderBy('consultation.id', 'DESC');
     const keyword = conditions.keyword?.trim();

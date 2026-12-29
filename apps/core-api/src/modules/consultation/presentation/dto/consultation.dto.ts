@@ -119,3 +119,23 @@ export class ConsultationTrialSessionDto {
   @IsInt()
   trialSessionId: number;
 }
+
+/** 고객 웹 상담 신청 — 이름·휴대폰은 고객 정보에서 가져온다 */
+export class CustomerConsultationCreateDto {
+  @IsEnum(DesiredClassType, { message: '희망 수업 종류를 골라 주세요.' })
+  desiredClassType: DesiredClassType;
+
+  @IsString()
+  @IsNotEmpty({ message: '희망 시간대를 알려 주세요.' })
+  @MaxLength(100)
+  @Transform(trim)
+  desiredTimeSlot: string;
+
+  @IsEnum(LeadSource, { message: '센터를 알게 된 경로를 골라 주세요.' })
+  leadSource: LeadSource;
+
+  @IsString()
+  @IsOptional()
+  @MaxLength(2000)
+  inquiry?: string;
+}

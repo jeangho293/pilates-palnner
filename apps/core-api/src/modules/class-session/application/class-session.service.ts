@@ -167,7 +167,10 @@ export class ClassSessionService extends DddService {
     return {
       id: session.id,
       title: session.title,
+      classType: session.classType,
       startedOn: session.startedOn,
+      endedOn: session.endedOn,
+      instructorId: session.instructorId,
       instructorName: instructor?.name ?? '-',
     };
   }
