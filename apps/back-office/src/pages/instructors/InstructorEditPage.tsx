@@ -30,6 +30,13 @@ export function InstructorEditPage() {
     },
   })
 
+  // 사진은 즉시 저장되므로 목록·직원 상세·홈의 사진도 다시 불러오게 한다 (이 화면의 폼 값은 유지)
+  const refreshPhoto = () => {
+    void queryClient.invalidateQueries({ queryKey: ['instructors', 'list'] })
+    void queryClient.invalidateQueries({ queryKey: ['staff'] })
+    void queryClient.invalidateQueries({ queryKey: ['home'] })
+  }
+
   if (query.isPending) {
     return (
       <Card>
@@ -76,6 +83,15 @@ export function InstructorEditPage() {
           isPublic: inst.isPublic,
         }}
         onSubmit={(v) => save.mutateAsync(v)}
+        onPhotoUpload={async (file) => {
+          const url = await instructorApi.uploadPhoto(id, file)
+          refreshPhoto()
+          return url
+        }}
+        onPhotoRemove={async () => {
+          await instructorApi.removePhoto(id)
+          refreshPhoto()
+        }}
         onSaved={() => navigate(paths.instructorList)}
       />
     </>

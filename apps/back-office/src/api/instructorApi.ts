@@ -1,4 +1,4 @@
-import { request } from './http'
+import { request, toFileUrl } from './http'
 import type { Instructor, InstructorListParams, InstructorProfileInput, InstructorSortField, Page } from './types'
 
 /** GET /admins/instructors/search 쿼리 (core-api AdminInstructorQueryDto) */
@@ -14,7 +14,7 @@ interface InstructorSearchQuery {
 /** core-api 강사 응답 (InstructorResponseDto) */
 interface InstructorResponse extends Omit<Instructor, 'displayName' | 'profileImageUrl' | 'createdAt' | 'updatedAt'> {
   name: string
-  profileImageUrl: string
+  profileImageUrl: string | null
   createdAt?: string
   updatedAt?: string
 }
@@ -30,8 +30,8 @@ function toInstructor({ name, profileImageUrl, ...rest }: InstructorResponse): I
   return {
     ...rest,
     displayName: name,
-    // 사진이 없으면 core-api는 빈 문자열을 준다 → 기본 아바타를 쓰도록 null
-    profileImageUrl: profileImageUrl || null,
+    // 사진이 없으면 빈 문자열·null → 기본 아바타. 있으면 core-api 주소로 바꾼다
+    profileImageUrl: toFileUrl(profileImageUrl),
     createdAt: rest.createdAt ?? '',
     updatedAt: rest.updatedAt ?? '',
   }
@@ -46,6 +46,18 @@ function toProfileBody(v: Partial<InstructorProfileInput>) {
     introduction: v.introduction ?? '',
     isPublic: v.isPublic,
   }
+}
+
+/** 사진 업로드 (즉시 저장) → 화면에서 쓸 사진 주소 */
+async function uploadPhoto(url: string, file: File): Promise<string> {
+  const body = new FormData()
+  body.append('file', file)
+  const { data } = await request<{ data: { profileImageUrl: string } }>({ method: 'POST', url, body, mock: false })
+  return toFileUrl(data.profileImageUrl) ?? ''
+}
+
+async function removePhoto(url: string): Promise<void> {
+  await request<{ data: Record<string, never> }>({ method: 'DELETE', url, mock: false })
 }
 
 export const instructorApi = {
@@ -99,6 +111,12 @@ export const instructorApi = {
       mock: false,
     })
   },
+  /** 사진 업로드·삭제 (관리자) — core-api 연동 완료. 올리거나 지우는 즉시 저장된다 */
+  uploadPhoto: (id: number, file: File) => uploadPhoto(`/admins/instructors/${id}/photo`, file),
+  removePhoto: (id: number) => removePhoto(`/admins/instructors/${id}/photo`),
+  /** 내 사진 업로드·삭제 (강사 본인) */
+  uploadMyPhoto: (file: File) => uploadPhoto('/admins/instructors/me/photo', file),
+  removeMyPhoto: () => removePhoto('/admins/instructors/me/photo'),
   /** 내 강사 프로필 (강사 본인, bo-my-instructor-profile) — core-api 연동 완료 */
   getMine: async (): Promise<Instructor> => {
     const { data } = await request<{ data: InstructorResponse }>({

@@ -1,4 +1,4 @@
-import { request } from './http'
+import { request, toFileUrl } from './http'
 import type { Page, Staff, StaffCreateInput, StaffDetail, StaffListParams, StaffStatus } from './types'
 
 /** GET /admins/staffs/search 쿼리 (core-api AdminStaffQueryDto) */
@@ -54,8 +54,7 @@ export const staffApi = {
         ? {
             id: instructor.id,
             displayName: instructor.name,
-            // 사진이 없으면 core-api는 빈 문자열을 준다 → 기본 아바타를 쓰도록 null
-            profileImageUrl: instructor.profileImageUrl || null,
+            profileImageUrl: toFileUrl(instructor.profileImageUrl),
             isPublic: instructor.isPublic,
           }
         : null,

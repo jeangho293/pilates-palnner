@@ -24,6 +24,16 @@ export interface RequestConfig {
 export const API_BASE_URL: string = import.meta.env.VITE_API_BASE_URL ?? '/api'
 export const USE_MOCK: boolean = import.meta.env.VITE_USE_MOCK !== 'false'
 
+/**
+ * core-api가 돌려준 파일 경로(예: `/uploads/instructors/a.png`)를 화면에서 쓸 주소로 바꾼다.
+ * 빈 값은 null(기본 아바타), 이미 절대 주소(http·data)면 그대로 쓴다.
+ */
+export function toFileUrl(path: string | null | undefined): string | null {
+  if (!path) return null
+  if (/^(https?:|data:|blob:)/.test(path)) return path
+  return `${API_BASE_URL.replace(/\/$/, '')}${path}`
+}
+
 // ── 토큰 보관 ──────────────────────────────────────────────
 const TOKEN_KEY = 'bo.token'
 
@@ -110,13 +120,15 @@ async function realFetch<T>(config: RequestConfig, token: string | null): Promis
       }
     }
   }
+  // 파일 업로드(FormData)는 브라우저가 multipart 경계를 담은 Content-Type을 직접 붙인다
+  const isForm = config.body instanceof FormData
   const res = await fetch(url, {
     method: config.method,
     headers: {
-      'Content-Type': 'application/json',
+      ...(isForm ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
     },
-    body: config.body === undefined ? undefined : JSON.stringify(config.body),
+    body: config.body === undefined ? undefined : isForm ? (config.body as FormData) : JSON.stringify(config.body),
   })
   if (!res.ok) {
     const json = (await res.json().catch(() => ({}))) as ErrorBody & { data?: ErrorBody }

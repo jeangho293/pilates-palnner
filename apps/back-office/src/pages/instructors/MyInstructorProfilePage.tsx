@@ -69,6 +69,15 @@ export function MyInstructorProfilePage() {
           introduction: inst.introduction,
         }}
         onSubmit={(v) => save.mutateAsync(v)}
+        onPhotoUpload={async (file) => {
+          const url = await instructorApi.uploadMyPhoto(file)
+          void queryClient.invalidateQueries({ queryKey: ['home'] })
+          return url
+        }}
+        onPhotoRemove={async () => {
+          await instructorApi.removeMyPhoto()
+          void queryClient.invalidateQueries({ queryKey: ['home'] })
+        }}
       />
     </>
   )
